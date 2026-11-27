@@ -122,7 +122,7 @@ The default is **logged in AND explicitly invited** for direct access, never `lo
 | Area | Requirement | Priority |
 |---|---|---|
 | Account administration | CLI initial admin; web creation of username, email, display name, temporary password; password reset; suspend/reactivate; revoke sessions; role assignment | P0 |
-| Account security | Secure session cookies, mandatory first password change for temporary passwords, admin MFA, recovery codes, password and login throttling | P0 |
+| Account security | Secure session cookies, mandatory first password change for temporary passwords, optional MFA for all accounts, recovery codes, password and login throttling | P0 |
 | Dashboard | Meet now, schedule, upcoming meetings, invitations, meeting history, copy share link, cancel/reschedule, join by link | P0 |
 | Scheduling | Title, optional description, start/end, time zone, invite members, co-hosts, guest policy, early/late window, cancel/update | P0 |
 | Share links | Random opaque meeting slug, copy link, shareable guest link when enabled, rotate invalidated link | P0 |
@@ -146,7 +146,7 @@ For every feature, distinguish backend capability from frontend button availabil
 
 1. Server operator deploys the Compose stack; waits for health indicators.
 2. Operator runs `docker compose exec api charmeet admin create --username admin --email admin@example.org` and enters the password through a hidden TTY prompt. No default user or default password.
-3. Open `https://meet.example.org`, sign in, set up mandatory MFA, store recovery codes offline, open `/admin`.
+3. Open `https://meet.example.org`, sign in and open `/admin`. Administrators can enable MFA in Settings and store recovery codes offline.
 4. Admin creates a member with unique username, verified-by-admin email where appropriate, temporary password or one-time enrollment link. Deliver credentials through a separate secure channel; never log or email plaintext passwords by default.
 5. Member signs in and changes temporary password before accessing meetings. Admin can reset, revoke, disable and inspect audit metadata.
 
@@ -436,6 +436,7 @@ Base `/api/v1`; JSON; OpenAPI generated from validated DTOs; same-origin browser
 | POST `/auth/enroll` | One-time admin-issued enrollment/reset token |
 | GET/DELETE `/auth/sessions[/{id}]` | Own session list/revocation |
 | POST `/auth/mfa/setup`, `/auth/mfa/confirm` | MFA enrollment and recovery codes |
+| POST `/auth/mfa/disable` | Confirm current password and second factor, clear factors, and rotate sessions |
 | GET/POST `/admin/users` | Authorized admin list/create, bounded pagination |
 | GET/PATCH `/admin/users/{id}` | Authorized read/update fields, safe state change |
 | POST `/admin/users/{id}/reset-password` | Reset/enrollment and session revocation |
@@ -512,7 +513,7 @@ docker compose exec api charmeet doctor --format json
 docker compose exec api charmeet meetings reconcile --dry-run
 ```
 
-Reset password forces session revocation and rotation on next login; MFA recovery is a separate high-risk explicit CLI action, audit and require re-enrollment. Server operator can recover lockout through CLI with documented host trust. Admin creation subsequent to initial account can be done through authorized web admin flow. Expose no shared root admin token. CLI diagnostics never dump secrets, raw JWT, SDP or private meeting data. Reserve `--yes` for documented safe automation; destructive actions require explicit confirmation or protected maintenance procedure.
+Reset password forces session revocation and rotation on next login; MFA recovery is a separate high-risk explicit CLI action, audit and allow re-enrollment from Settings. Server operator can recover lockout through CLI with documented host trust. Admin creation subsequent to initial account can be done through authorized web admin flow. Expose no shared root admin token. CLI diagnostics never dump secrets, raw JWT, SDP or private meeting data. Reserve `--yes` for documented safe automation; destructive actions require explicit confirmation or protected maintenance procedure.
 
 ## 10. Frontend, accessibility and responsive meeting experience
 
@@ -923,7 +924,7 @@ docker compose exec api charmeet doctor
 docker compose exec api charmeet admin create --username admin --email admin@example.org
 ```
 
-4. Open `https://meet.example.org`, authenticate, complete MFA, create test users Alice and Bob through `/admin`. Alice creates meeting and invites Bob; Bob signs in and joins directly after Alice starts. Open private browser window, enter guest name, verify lobby, approve from Alice's screen. Test an authenticated uninvited user, rejection, revocation, wrong-room token and meeting end. Test video/screenshare and external network/relay path. README includes screenshots when application implemented.
+4. Open `https://meet.example.org`, authenticate, optionally enable MFA, create test users Alice and Bob through `/admin`. Alice creates meeting and invites Bob; Bob signs in and joins directly after Alice starts. Open private browser window, enter guest name, verify lobby, approve from Alice's screen. Test an authenticated uninvited user, rejection, revocation, wrong-room token and meeting end. Test video/screenshare and external network/relay path. README includes screenshots when application implemented.
 5. Document stop/start and update. `docker compose stop` and `docker compose up -d` preserve state. `docker compose down` normally preserves named volumes; NEVER use `down -v` on production unless destructive reset explicitly intended with verified backup. Re-run source builds with `docker compose up --build -d`; upgrade according to release migration procedure. `docker compose logs --tail=100 -f api` for follow logs with redaction; no `docker system prune --volumes` suggestions for troubleshooting.
 
 ### 13.5 README mandatory outline
@@ -949,7 +950,7 @@ docker compose exec api charmeet admin create --username admin --email admin@exa
 | Invited user asked for approval | Actual signed-in immutable ID, occurrence membership, invite revoked, policy generation | Correct invite or account, renew grant; never bypass on display name/email alone |
 | Invite revoked but user remains | Control acknowledgment, stale session generation, lease expiry | Pending/degraded UI, retry and force disconnect through protected operator path |
 | DB startup fails | Disk space/ownership, persistent secrets vs DB, version compatibility | Restore correct secrets/data, repair owner safely, follow upgrade runbook |
-| Admin locked out | CLI recovery, server operator authorization, MFA reset audit | Reset password/MFA explicitly, revoke sessions, re-enroll |
+| Admin locked out | CLI recovery, server operator authorization, MFA reset audit | Reset password/MFA explicitly, revoke sessions, and optionally re-enroll |
 | Container build fails | pinned dependency/image availability, arch, proxy, disk | Use supported release/arch, validate build logs; no unpinned latest substitution |
 
 ## 14. Security and privacy
@@ -965,7 +966,7 @@ Assets: user credentials, session tokens, invitation records, meeting metadata, 
 | Host privilege escalation | Server role mapping, disable auto moderator, reject raw mutation, scoped co-hosts |
 | Token replay/leak | short TTL, dedicated key, exact room, server grant state, redacted query, no external scripts, reject duplicate binding |
 | Link enumeration/forwarding | random slug, rate limits, generic denial, link rotation, explicit lobby |
-| Credential compromise | Argon2id, MFA for admins, session rotation/revocation, password recovery controls |
+| Credential compromise | Argon2id, optional MFA, session rotation/revocation, password recovery controls |
 | CSRF/XSS/iframe injection | origin+CSRF check, CSP, escaping, strict allowed media origin, no arbitrary HTML/URLs |
 | Service impersonation/replayed events | network segmentation, purpose credentials, mTLS or equivalent authenticated encryption, signatures, timestamp/nonce, idempotence |
 | Guest identity spoofing | unverified labels, server-assigned identity, no email-based bypass, reject controls |
@@ -976,7 +977,7 @@ Assets: user credentials, session tokens, invitation records, meeting metadata, 
 
 ### 14.2 Account and session security
 
-Use Argon2id with parameters calibrated against host and current password-storage guidance [R12]; store salt/parameters in encoded hash, no reversible passwords. Permit passphrases/password manager paste, enforce sensible minimum length, block common passwords and cap pathological length; don't rely on periodic forced changes absent compromise. Temporary passwords expire and force reset before any other app action. One-time enrollment/reset tokens stored hashed, expire, single-use and invalidated on policy changes. Rate-limit by account and source with safe backoff; avoid user enumeration and permanent DoS lockout. TOTP MFA mandatory for privileged admin in P0, optional member MFA; encrypt TOTP secret with dedicated key, hash recovery codes, show once. CLI recovery with host audit. Consider WebAuthn P1. Sessions opaque 256-bit random; store hash, Secure HttpOnly SameSite cookie scoped to app hostname/path, rotate on auth/elevation/password change; idle/absolute lifetime, logout revocation, no session in localStorage. CSRF token + Origin validation on mutations; logout POST. Account disable revokes all sessions/grants and disconnects active rooms; enforce policy version in API and gate. Separate guest-session cookies, bounded TTL, only specific occurrence, no access to authenticated API. Strict session fixation prevention.
+Use Argon2id with parameters calibrated against host and current password-storage guidance [R12]; store salt/parameters in encoded hash, no reversible passwords. Permit passphrases/password manager paste, enforce sensible minimum length, block common passwords and cap pathological length; don't rely on periodic forced changes absent compromise. Temporary passwords expire and force reset before any other app action. One-time enrollment/reset tokens stored hashed, expire, single-use and invalidated on policy changes. Rate-limit by account and source with safe backoff; avoid user enumeration and permanent DoS lockout. TOTP MFA is opt-in for administrators and members. Require the second factor after enrollment; encrypt TOTP secret with dedicated key, hash recovery codes, show once. CLI recovery with host audit. Consider WebAuthn P1. Sessions opaque 256-bit random; store hash, Secure HttpOnly SameSite cookie scoped to app hostname/path, rotate on auth/elevation/password change; idle/absolute lifetime, logout revocation, no session in localStorage. CSRF token + Origin validation on mutations; logout POST. Account disable revokes all sessions/grants and disconnects active rooms; enforce policy version in API and gate. Separate guest-session cookies, bounded TTL, only specific occurrence, no access to authenticated API. Strict session fixation prevention.
 
 ### 14.3 Encryption model
 

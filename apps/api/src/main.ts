@@ -10,7 +10,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { calendarFile, displayName, loginInput, meetingInput, password, slug, userInput, uuid } from '../../../packages/contracts/meetings'
 import {
-  changePassword, changeProfile, confirmMfa, createAccount, finishLogin, listSessions, login, logout, lookupSession,
+  changePassword, changeProfile, confirmMfa, createAccount, disableMfa, finishLogin, listSessions, login, logout, lookupSession,
   managedAccounts, requireAdmin, requireSession, resetAccountPassword, revokeSession, setAccountStatus, setCreationPermission, setupMfa, toAccount,
 } from './auth'
 import { db } from './db'
@@ -76,12 +76,18 @@ class Api {
 
   @Post('auth/mfa/setup')
   async setup(@Req() request: FastifyRequest) {
-    return setupMfa(await requireSession(request, true))
+    return setupMfa(await requireSession(request))
   }
 
   @Post('auth/mfa/confirm')
   async confirm(@Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
-    return confirmMfa(await requireSession(request, true), parse(code, request.body).code, reply)
+    return confirmMfa(await requireSession(request), parse(code, request.body).code, reply)
+  }
+
+  @Post('auth/mfa/disable')
+  async disableMfa(@Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    const value = parse(code.extend({ current: loginInput.shape.password }), request.body)
+    return disableMfa(await requireSession(request), value.current, value.code, reply)
   }
 
   @Get('auth/sessions')
@@ -104,7 +110,7 @@ class Api {
   @Post('admin/users')
   async provision(@Req() request: FastifyRequest) {
     const actor = await requireAdmin(request)
-    return createAccount(parse(userInput, request.body), actor.id)
+    return createAccount(parse(userInput, request.body), actor)
   }
 
   @Post('admin/users/:id/:action')
@@ -112,12 +118,12 @@ class Api {
     const actor = await requireAdmin(request)
     const target = id(request)
     switch (path(request, 'action')) {
-      case 'disable': return setAccountStatus(actor.id, target, 'disabled')
-      case 'enable': return setAccountStatus(actor.id, target, 'active')
-      case 'reset-password': return resetAccountPassword(actor.id, target, parse(reset, request.body).password)
+      case 'disable': return setAccountStatus(actor, target, 'disabled')
+      case 'enable': return setAccountStatus(actor, target, 'active')
+      case 'reset-password': return resetAccountPassword(actor, target, parse(reset, request.body).password)
       case 'meeting-creation': {
         const { enabled } = parse(z.strictObject({ enabled: z.boolean() }), request.body)
-        return setCreationPermission(actor.id, target, enabled)
+        return setCreationPermission(actor, target, enabled)
       }
       default: throw new NotFoundException()
     }
@@ -132,7 +138,7 @@ class Api {
   @Patch('admin/settings')
   async workspacePolicyUpdate(@Req() request: FastifyRequest) {
     const actor = await requireAdmin(request)
-    return updateWorkspacePolicy(actor.id, parse(z.strictObject({ allowGuests: z.boolean(), version: z.number().int().positive() }), request.body))
+    return updateWorkspacePolicy(actor, parse(z.strictObject({ allowGuests: z.boolean(), version: z.number().int().positive() }), request.body))
   }
 
   @Get('admin/audit')

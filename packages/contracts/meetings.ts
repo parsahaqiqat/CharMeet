@@ -49,7 +49,7 @@ export type Account = {
   role: 'admin' | 'member'
   canCreateMeetings: boolean
   mfaEnabled: boolean
-  nextStep: 'change-password' | 'setup-mfa' | null
+  nextStep: 'change-password' | null
 }
 export type ManagedAccount = Omit<Account, 'nextStep' | 'mfaEnabled'> & { email: string; status: 'active' | 'disabled' }
 

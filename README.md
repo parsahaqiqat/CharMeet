@@ -20,7 +20,7 @@ CharMeet is a self-hosted meeting workspace for [CharTaab](https://chartaab.ir).
    docker compose exec api charmeet admin create --username admin --email admin@example.org
    ```
 
-4. Open <http://localhost:8787> in a browser. Sign in and enroll in two-factor authentication with an authenticator app. Save your recovery codes offline. Use **Administration → Accounts** to provision other users. Share temporary passwords through a private channel. They expire after 72 hours and must be replaced at the next sign-in.
+4. Open <http://localhost:8787> in a browser. Sign in and open the workspace. You can enable two-factor authentication under **Settings** and save the recovery codes offline. Use **Administration → Accounts** to provision other users. Share temporary passwords through a private channel. They expire after 72 hours and must be replaced at the next sign-in.
 
 The default configuration is loopback-only and intended for local evaluation. Compose creates the database and application secrets in Docker volumes. The bundled theme works without a design-service credential during installation, builds, and runtime.
 
@@ -43,7 +43,7 @@ If startup fails, run `docker compose ps -a` and `docker compose logs --tail 100
 
 - **Overview** lists upcoming meetings, invitations, and history. Create an instant meeting link or schedule a meeting in an IANA time zone.
 - **Meeting details** lets organizers reschedule, manage invitations and co-hosts, rotate links, cancel meetings, and download an iCalendar file. Guests who open a link see minimal meeting information.
-- **Calendar** lists scheduled meetings in the browser’s time zone. **Settings → Change password** lets each user update their password with their current password. Settings also controls appearance, language, profile, optional member MFA, and sessions.
+- **Calendar** lists scheduled meetings in the browser’s time zone. **Settings → Change password** lets each user update their password with their current password. Settings also controls appearance, language, profile, and sessions. Any account can enable or turn off two-factor authentication in Settings. To turn it off, enter your password and a fresh authenticator code or recovery code.
 - **Administration → Accounts** lets administrators search for any account and set a temporary password, including for other administrators. Resets revoke existing sessions and require a new password at the next sign-in. Administration also provisions accounts, disables or re-enables accounts, manages who can create meetings and whether guests can join across the workspace, and shows recent audit events and service health.
 
 ## Develop and verify
@@ -68,7 +68,7 @@ Run `pnpm dev` for hot reload against the running local gateway. Open <http://12
 
 The CLI also provides `admin list`, `admin reset-password`, and `admin revoke-sessions`. Password-taking commands accept interactive entry or a private file via `--password-file`.
 
-If an administrator has lost their authenticator and recovery codes, a server operator can run `docker compose exec api charmeet admin recover-mfa --username admin --confirm admin`. This revokes that administrator's sessions and recovery codes and requires MFA re-enrollment at the next sign-in.
+If an administrator has lost their authenticator and recovery codes, a server operator can run `docker compose exec api charmeet admin recover-mfa --username admin --confirm admin`. This revokes that administrator's sessions and recovery codes and clears two-factor authentication. The administrator can enable it again in Settings after signing in.
 
 ## Design and architecture
 

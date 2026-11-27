@@ -32,7 +32,10 @@ export function Login({ account, onAccount }: { account: Account | null; onAccou
     <main id="main" className="entry">
       <BrandCard/>
       <section className="entry-form">
-        {account?.nextStep ? <Onboarding account={account} onAccount={onAccount}/> :
+        {account?.nextStep === 'change-password' ? <div className="stack">
+          <h1>{t('Change password')}</h1>
+          <PasswordForm onAccount={returnFromLogin}/>
+        </div> :
           <form key={String(mfa)} className="stack" onSubmit={submit}>
             <div><h1>{t(mfa ? 'Verification code' : 'Sign in')}</h1>
               <p className="muted">{t(mfa ? 'Enter a code from your authenticator or use a recovery code.' : 'Enter your account details.')}</p>
@@ -132,13 +135,25 @@ function MfaForm({ complete }: { complete: ChangeAccount }) {
   </div>
 }
 
-function Onboarding({ account, onAccount }: { account: Account; onAccount: ChangeAccount }) {
+function DisableMfaForm({ complete, cancel }: { complete: ChangeAccount; cancel: () => void }) {
   const { t } = usePreferences()
-  if (account.nextStep === 'change-password') return <div className="stack">
-    <h1>{t('Change password')}</h1>
-    <PasswordForm onAccount={next => next.nextStep ? onAccount(next) : returnFromLogin()}/>
-  </div>
-  return <div className="stack"><h1>{t('Set up two-factor authentication')}</h1><MfaForm complete={returnFromLogin}/></div>
+  const action = useAction()
+  return <form className="stack" onSubmit={event => {
+    const form = fields(event)
+    void action.run(async () => {
+      const { account } = await api<{ account: Account }>('/auth/mfa/disable', 'POST', { current: form.get('current'), code: form.get('code') })
+      complete(account)
+    })
+  }}>
+    <p>{t('Enter your password and a fresh authenticator code or recovery code.')}</p>
+    <label>{t('Current password')}<input name="current" type="password" autoComplete="current-password" required maxLength={128}/></label>
+    <label>{t('Verification code')}<input name="code" autoComplete="one-time-code" dir="ltr" required minLength={6} maxLength={16}/></label>
+    {action.error && <Notice error>{action.error}</Notice>}
+    <div className="actions">
+      <button className="button danger" disabled={action.busy}>{t('Turn off two-factor authentication')}</button>
+      <button className="button quiet" type="button" disabled={action.busy} onClick={cancel}>{t('Cancel')}</button>
+    </div>
+  </form>
 }
 
 type Session = { id: string; createdAt: string; expiresAt: string; current: boolean }
@@ -149,6 +164,8 @@ export function Settings({ account, onAccount }: { account: Account; onAccount: 
   const action = useAction()
   const profile = useAction()
   const [enrollingMfa, setEnrollingMfa] = useState(false)
+  const [disablingMfa, setDisablingMfa] = useState(false)
+  const [mfaDisabled, setMfaDisabled] = useState(false)
   const [profileSaved, setProfileSaved] = useState(false)
   return <div className="stack wide-gap">
     <h1>{t('Settings')}</h1>
@@ -187,9 +204,17 @@ export function Settings({ account, onAccount }: { account: Account; onAccount: 
     </section>
     <section className="panel stack">
       <h2>{t('Two-factor authentication')}</h2>
-      {account.mfaEnabled ? <span className="status positive">{t('Two-factor authentication is enabled')}</span> :
-        enrollingMfa ? <MfaForm complete={next => { onAccount(next); setEnrollingMfa(false); sessions.reload() }}/> :
-        <button className="button secondary" onClick={() => setEnrollingMfa(true)}>{t('Set up two-factor authentication')}</button>}
+      {account.mfaEnabled ? <>
+        <span className="status positive">{t('Two-factor authentication is enabled')}</span>
+        {disablingMfa ? <DisableMfaForm cancel={() => setDisablingMfa(false)} complete={next => {
+          onAccount(next)
+          setDisablingMfa(false)
+          setMfaDisabled(true)
+          sessions.reload()
+        }}/> : <button className="button secondary" onClick={() => setDisablingMfa(true)}>{t('Turn off two-factor authentication')}</button>}
+      </> : enrollingMfa ? <MfaForm complete={next => { onAccount(next); setEnrollingMfa(false); sessions.reload() }}/> :
+        <button className="button secondary" onClick={() => { setMfaDisabled(false); setEnrollingMfa(true) }}>{t('Set up two-factor authentication')}</button>}
+      {mfaDisabled && <Notice>Two-factor authentication was turned off. Other sessions were signed out.</Notice>}
     </section>
     <section className="panel stack">
       <h2>{t('Sessions')}</h2>
@@ -222,6 +247,7 @@ const auditLabel: Record<string, string> = {
   'admin.meeting-create-grant': 'Meeting creation enabled',
   'admin.meeting-create-revoke': 'Meeting creation disabled',
   'account.mfa-enable': 'Two-factor authentication enabled',
+  'account.mfa-disable': 'Two-factor authentication turned off',
   'account.recovery-code': 'Recovery code used',
   'operator.sessions-revoke': 'Administrator sessions revoked',
   'operator.mfa-recovery': 'Administrator MFA reset',
