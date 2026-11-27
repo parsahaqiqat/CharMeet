@@ -253,7 +253,11 @@ export function MeetingDetail({ id, edit }: { id: string; edit: boolean }) {
   const shareLink = new URL(path, location.origin).href
   const change = (command: 'cancel' | 'rotate-link') => {
     if (!window.confirm(t(command === 'cancel' ? 'Are you sure you want to cancel this meeting?' : 'The old meeting link will stop working. Continue?'))) return
-    void action.run(async () => { await api(`/meetings/${id}/${command}`, 'POST'); setCopied(false); lookup.reload() })
+    void action.run(async () => {
+      const changed = await api<Meeting>(`/meetings/${id}/${command}`, 'POST')
+      lookup.replace(changed)
+      setCopied(false)
+    })
   }
   return <div className="stack wide-gap narrow">
     <header className="page-heading"><div><span className={`status ${meeting.status === 'canceled' ? 'negative' : ''}`}>{t(statusLabel[meeting.status])}</span><h1><bdi>{meeting.title}</bdi></h1></div>

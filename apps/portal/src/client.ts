@@ -21,6 +21,7 @@ export function useLoad<T>(path: string) {
   const [revision, setRevision] = useState(0)
   const [state, setState] = useState<{ data?: T; error?: string }>({})
   const reload = useCallback(() => setRevision(value => value + 1), [])
+  const replace = useCallback((data: T) => setState({ data }), [])
   useEffect(() => {
     if (!path) return
     const controller = new AbortController()
@@ -29,7 +30,7 @@ export function useLoad<T>(path: string) {
     })
     return () => controller.abort()
   }, [path, revision])
-  return { ...state, reload }
+  return { ...state, reload, replace }
 }
 
 export async function allMeetings(signal: AbortSignal) {

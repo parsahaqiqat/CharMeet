@@ -257,8 +257,10 @@ export function Admin() {
         {policy.data && <form className="stack" key={policy.data.version} onSubmit={event => {
           const values = fields(event)
           void savePolicy.run(async () => {
-            await api('/admin/settings', 'PATCH', { allowGuests: values.get('guests') === 'on', version: policy.data!.version })
-            policy.reload()
+            const changed = await api<{ version: number; allowGuests: boolean }>('/admin/settings', 'PATCH', {
+              allowGuests: values.get('guests') === 'on', version: policy.data!.version,
+            })
+            policy.replace(changed)
             audit.reload()
           })
         }}>
