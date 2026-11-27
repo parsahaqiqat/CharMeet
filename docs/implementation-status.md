@@ -3,7 +3,7 @@
 | Specification area | Current implementation |
 | --- | --- |
 | Deployment | Compose bootstraps distinct PostgreSQL administrator, migration, runtime, and MFA secrets. A locked, checksummed migration and database health check precede the API and gateway. Default access is loopback-only. |
-| Accounts | Closed CLI provisioning, administrator TOTP and single-use recovery codes, member enrollment by temporary password, credential reset, account disable and re-enable, session revocation, and the last-active-administrator guard. |
+| Accounts | Closed CLI provisioning, administrator TOTP and single-use recovery codes, member enrollment by temporary password, credential reset, account disable and re-enable, session revocation, and the last-active-administrator guard, profile editing, per-account meeting creation permissions, and a workspace guest-access ceiling. |
 | Meetings | Instant and scheduled link creation, optimistic edits, cancellation, link rotation, directory search, invitations and co-host assignments, calendar, and iCalendar export. Co-host assignments do not yet confer live privileges. |
 | Portal | Overview, schedule and edit forms, detail, calendar, settings, administration, guest entry, and local device preview. Shared verified Chartaab light and dark tokens and English/Persian UI. |
 | Media | A release set is pinned for the technical proof. The portal and API report conferencing as unavailable. |

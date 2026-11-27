@@ -38,7 +38,7 @@ function MeetingRows({ meetings, empty = 'No meetings here yet.' }: { meetings: 
   </ul>
 }
 
-export function Home() {
+export function Home({ canCreate }: { canCreate: boolean }) {
   const { t } = usePreferences()
   const { meetings, error } = useMeetings()
   const [tab, setTab] = useState<'upcoming' | 'invitations' | 'history'>('upcoming')
@@ -59,10 +59,10 @@ export function Home() {
   }
   return <div className="stack wide-gap">
     <header className="page-heading"><div><h1>{t('Meeting overview')}</h1></div>
-      <div className="actions">
+      {canCreate && <div className="actions">
         <a href="/meetings/new?kind=instant" className="button primary"><Plus size={20}/>{t('New meeting')}</a>
         <a href="/meetings/new" className="button secondary"><CalendarPlus size={19}/>{t('Schedule a meeting')}</a>
-      </div>
+      </div>}
     </header>
     <div className="home-grid">
       <section className="panel">
@@ -92,7 +92,7 @@ function dayKey(date: Date) {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part, index) => index === 0 ? String(part) : String(part).padStart(2, '0')).join('-')
 }
 
-export function Calendar() {
+export function Calendar({ canCreate }: { canCreate: boolean }) {
   const { t, language } = usePreferences()
   const { meetings, error } = useMeetings()
   const [day, setDay] = useState(() => dayKey(new Date()))
@@ -105,7 +105,7 @@ export function Calendar() {
   }
   return <div className="stack wide-gap">
     <header className="page-heading"><div><h1>{t('Calendar')}</h1><p className="muted"><bdi>{browserZone}</bdi></p></div>
-      <a href="/meetings/new" className="button primary"><CalendarPlus size={19}/>{t('Schedule a meeting')}</a>
+      {canCreate && <a href="/meetings/new" className="button primary"><CalendarPlus size={19}/>{t('Schedule a meeting')}</a>}
     </header>
     <section className="panel stack">
       <div className="actions">

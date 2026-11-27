@@ -8,13 +8,14 @@ import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { calendarFile, loginInput, meetingInput, password, slug, userInput, uuid } from '../../../packages/contracts/meetings'
+import { calendarFile, displayName, loginInput, meetingInput, password, slug, userInput, uuid } from '../../../packages/contracts/meetings'
 import {
-  changePassword, confirmMfa, createAccount, finishLogin, listSessions, login, logout, lookupSession,
-  managedAccounts, requireAdmin, requireSession, resetAccountPassword, revokeSession, setAccountStatus, setupMfa, toAccount,
+  changePassword, changeProfile, confirmMfa, createAccount, finishLogin, listSessions, login, logout, lookupSession,
+  managedAccounts, requireAdmin, requireSession, resetAccountPassword, revokeSession, setAccountStatus, setCreationPermission, setupMfa, toAccount,
 } from './auth'
 import { db } from './db'
 import { origin, parse } from './input'
+import { getWorkspacePolicy, updateWorkspacePolicy } from './policy'
 import { changeMeeting, changeMember, createMeeting, findDirectory, joinContext, listMeetings, meetingDetail, startMeeting, updateMeeting } from './meetings'
 
 const code = z.strictObject({ code: z.string().trim().min(6).max(16) })
@@ -56,6 +57,12 @@ class Api {
   async me(@Req() request: FastifyRequest) {
     const session = await lookupSession(request)
     return { account: session ? toAccount(session) : null }
+  }
+
+  @Patch('auth/profile')
+  async profile(@Req() request: FastifyRequest) {
+    const value = parse(z.strictObject({ displayName }), request.body)
+    return changeProfile(await requireSession(request), value.displayName)
   }
 
   @Post('auth/password/change')
@@ -104,8 +111,24 @@ class Api {
       case 'disable': return setAccountStatus(actor.id, target, 'disabled')
       case 'enable': return setAccountStatus(actor.id, target, 'active')
       case 'reset-password': return resetAccountPassword(actor.id, target, parse(reset, request.body).password)
+      case 'meeting-creation': {
+        const { enabled } = parse(z.strictObject({ enabled: z.boolean() }), request.body)
+        return setCreationPermission(actor.id, target, enabled)
+      }
       default: throw new NotFoundException()
     }
+  }
+
+  @Get('admin/settings')
+  async workspacePolicy(@Req() request: FastifyRequest) {
+    await requireAdmin(request)
+    return getWorkspacePolicy()
+  }
+
+  @Patch('admin/settings')
+  async workspacePolicyUpdate(@Req() request: FastifyRequest) {
+    const actor = await requireAdmin(request)
+    return updateWorkspacePolicy(actor.id, parse(z.strictObject({ allowGuests: z.boolean(), version: z.number().int().positive() }), request.body))
   }
 
   @Get('admin/audit')
@@ -222,7 +245,7 @@ class App {}
 
 async function checkDatabase() {
   const { rows } = await db.query<{ version: string }>('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1')
-  if (rows[0]?.version !== '001_foundation.sql') throw new Error('Database schema does not match this build')
+  if (rows[0]?.version !== '002_workspace_policy.sql') throw new Error('Database schema does not match this build')
 }
 
 await checkDatabase()

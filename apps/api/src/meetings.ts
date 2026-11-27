@@ -35,6 +35,8 @@ export async function meetingDetail(user: string, id: string, connection?: PoolC
 }
 
 async function ownerMeeting(connection: PoolClient, user: string, id: string) {
+  const actor = await connection.query("SELECT id FROM users WHERE id=$1 AND status='active' FOR SHARE", [user])
+  if (!actor.rowCount) throw denied()
   const result = await meetingDetail(user, id, connection, true)
   if (result.meeting.role !== 'owner') throw denied()
   if (result.meeting.status !== 'scheduled') throw new ConflictException('Only scheduled or unstarted meetings can be changed.')
@@ -59,7 +61,7 @@ function requireSchedule(input: MeetingInput) {
 export async function createMeeting(user: string, input: MeetingInput) {
   requireSchedule(input)
   return transaction(async connection => {
-    const owner = await connection.query("SELECT id FROM users WHERE id=$1 AND status='active' FOR SHARE", [user])
+    const owner = await connection.query("SELECT id FROM users WHERE id=$1 AND status='active' AND can_create_meetings FOR SHARE", [user])
     if (!owner.rowCount) throw denied()
     const { rows: [row] } = await connection.query<{ id: string }>(
       'INSERT INTO meetings(owner_user_id,title,description,kind,time_zone,allow_guests) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
@@ -137,8 +139,9 @@ export async function joinContext(slug: string, userId: string | null) {
   const { rows: [row] } = await db.query<{
     id: string; title: string; status: Meeting['status']; role: Meeting['role'] | null; allowGuests: boolean; startAt: Date | null
   }>(`
-    SELECT m.id,m.title,o.status,member.role,m.allow_guests AS "allowGuests",o.scheduled_start AS "startAt"
+    SELECT m.id,m.title,o.status,member.role,(m.allow_guests AND wp.allow_guests) AS "allowGuests",o.scheduled_start AS "startAt"
     FROM meeting_occurrences o JOIN meetings m ON m.id=o.meeting_id
+    JOIN workspace_policy wp ON wp.singleton
     LEFT JOIN meeting_members member ON member.occurrence_id=o.id AND member.user_id=$2 AND member.revoked_at IS NULL
     WHERE o.slug=$1`, [slug, userId])
   if (!row) throw new NotFoundException('Meeting link not found.')

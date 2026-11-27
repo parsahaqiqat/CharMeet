@@ -120,6 +120,8 @@ export function Settings({ account, onAccount }: { account: Account; onAccount: 
   const { language, setLanguage, theme, setTheme, t } = usePreferences()
   const sessions = useLoad<{ sessions: Session[] }>('/auth/sessions')
   const action = useAction()
+  const profile = useAction()
+  const [profileSaved, setProfileSaved] = useState(false)
   return <div className="stack wide-gap">
     <h1>{t('Settings')}</h1>
     <div className="two-column">
@@ -134,7 +136,21 @@ export function Settings({ account, onAccount }: { account: Account; onAccount: 
       </section>
       <section className="panel stack">
         <h2>{t('Account')}</h2>
-        <p className="muted"><bdi>{account.displayName}</bdi> · <bdi>{account.username}</bdi></p>
+        <p className="muted"><bdi>{account.username}</bdi></p>
+        <form className="stack" onSubmit={event => {
+          const form = fields(event)
+          setProfileSaved(false)
+          void profile.run(async () => {
+            const result = await api<{ account: Account }>('/auth/profile', 'PATCH', { displayName: form.get('displayName') })
+            onAccount(result.account)
+            setProfileSaved(true)
+          })
+        }}>
+          <label>{t('Display name')}<input name="displayName" defaultValue={account.displayName} required maxLength={80}/></label>
+          {profile.error && <Notice error>{profile.error}</Notice>}
+          {profileSaved && <Notice>Profile updated.</Notice>}
+          <button className="button secondary" disabled={profile.busy}>{t('Save profile')}</button>
+        </form>
         <PasswordForm onAccount={next => { onAccount(next); sessions.reload() }}/>
       </section>
     </div>
@@ -164,6 +180,10 @@ const auditLabel: Record<string, string> = {
   'admin.account-disabled': 'Account disabled',
   'account.password-reset': 'Password reset',
   'account.password-change': 'Password updated',
+  'account.profile-update': 'Profile updated.',
+  'admin.workspace-policy': 'Workspace policy updated',
+  'admin.meeting-create-grant': 'Meeting creation enabled',
+  'admin.meeting-create-revoke': 'Meeting creation disabled',
   'account.mfa-enable': 'Two-factor authentication enabled',
   'account.recovery-code': 'Recovery code used',
   'operator.sessions-revoke': 'Administrator sessions revoked',
@@ -179,6 +199,8 @@ export function Admin() {
   const cursor = cursors.at(-1)
   const accounts = useLoad<{ accounts: ManagedAccount[]; next: string | null }>(`/admin/users${cursor ? `?after=${cursor}` : ''}`)
   const service = useLoad<{ database: string }>('/admin/health')
+  const policy = useLoad<{ version: number; allowGuests: boolean }>('/admin/settings')
+  const savePolicy = useAction()
   const audit = useLoad<{ events: AuditEvent[] }>('/admin/audit')
   const create = useAction()
   const manage = useAction()
@@ -221,6 +243,20 @@ export function Admin() {
         {service.error && <Notice error>{service.error}</Notice>}
         {service.data && <span className="status positive">{t('Database ready')}</span>}
         <Notice>Live conferencing is unavailable in this build.</Notice>
+        <h2>{t('Workspace policy')}</h2>
+        {policy.error && <Notice error>{policy.error}</Notice>}
+        {savePolicy.error && <Notice error>{savePolicy.error}</Notice>}
+        {policy.data && <form className="stack" key={policy.data.version} onSubmit={event => {
+          const values = fields(event)
+          void savePolicy.run(async () => {
+            await api('/admin/settings', 'PATCH', { allowGuests: values.get('guests') === 'on', version: policy.data!.version })
+            policy.reload()
+            audit.reload()
+          })
+        }}>
+          <label className="checkbox"><input name="guests" type="checkbox" defaultChecked={policy.data.allowGuests}/>{t('Allow guest access across the workspace')}</label>
+          <button className="button secondary" disabled={savePolicy.busy}>{t('Save policy')}</button>
+        </form>}
         <h2>{t('Audit activity')}</h2>
         {audit.error && <Notice error>{audit.error}</Notice>}
         {audit.data?.events.slice(0, 10).map(event => <div className="account-row" key={event.id}>
@@ -235,6 +271,7 @@ export function Admin() {
       {accounts.data?.accounts.map(user => <div key={user.id} className="account-row">
         <span><b><bdi>{user.displayName}</bdi></b><small className="muted"><bdi>{user.username}</bdi> · {t(user.role === 'admin' ? 'Administrator' : 'Member')}</small></span>
         <div className="actions">
+          {user.role === 'member' && <button className="button secondary" disabled={manage.busy} onClick={() => changeAccount(user, 'meeting-creation', { enabled: !user.canCreateMeetings })}>{t(user.canCreateMeetings ? 'Disable meeting creation' : 'Enable meeting creation')}</button>}
           <button className="button secondary" disabled={manage.busy} onClick={() => changeAccount(user, user.status === 'active' ? 'disable' : 'enable')}>{t(user.status === 'active' ? 'Disable' : 'Enable')}</button>
           <button className="button secondary" onClick={() => setResetId(resetId === user.id ? null : user.id)}><KeyRound size={16}/>{t('Reset password')}</button>
         </div>

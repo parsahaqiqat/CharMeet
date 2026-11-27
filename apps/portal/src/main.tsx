@@ -55,9 +55,9 @@ function App() {
   if (!auth.data) return <div className="public-layout"><PublicHeader/><main id="main" className="join-layout"><Loading/></main></div>
   if (account?.nextStep || !account) return <Login account={account} onAccount={setAccount}/>
   let content: ReactNode
-  if (path === '/home' || path === '/login') content = <Home/>
-  else if (path === '/calendar') content = <Calendar/>
-  else if (path === '/meetings/new') content = <MeetingForm/>
+  if (path === '/home' || path === '/login') content = <Home canCreate={account.canCreateMeetings}/>
+  else if (path === '/calendar') content = <Calendar canCreate={account.canCreateMeetings}/>
+  else if (path === '/meetings/new') content = account.canCreateMeetings ? <MeetingForm/> : <Notice error>Meeting creation is disabled for your account.</Notice>
   else if (detail?.[1]) content = <MeetingDetail id={detail[1]} edit={Boolean(detail[2])}/>
   else if (path === '/settings') content = <Settings account={account} onAccount={setAccount}/>
   else if (path === '/admin' && account.role === 'admin') content = <Admin/>

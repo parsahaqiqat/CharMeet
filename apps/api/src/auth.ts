@@ -20,6 +20,7 @@ type User = {
   mfa_secret: string | null
   mfa_last_step: string | null
   policy_version: number
+  can_create_meetings: boolean
 }
 type Session = User & { session_id: string; mfa_verified: boolean }
 const sessionDuration = 12 * 60 * 60
@@ -71,13 +72,13 @@ function timestep(value: string, code: string, last: string | null) {
 
 export function toAccount(user: User): Account {
   return {
-    id: user.id, displayName: user.display_name, username: user.username, role: user.role,
+    id: user.id, displayName: user.display_name, username: user.username, role: user.role, canCreateMeetings: user.can_create_meetings,
     nextStep: user.must_change_password ? 'change-password' : user.role === 'admin' && !user.mfa_secret ? 'setup-mfa' : null,
   }
 }
 
 function toManagedAccount(user: User): ManagedAccount {
-  return { id: user.id, displayName: user.display_name, username: user.username, role: user.role, email: user.email, status: user.status }
+  return { id: user.id, displayName: user.display_name, username: user.username, role: user.role, canCreateMeetings: user.can_create_meetings, email: user.email, status: user.status }
 }
 
 async function createSession(connection: PoolClient, user: User, verified: boolean) {
@@ -226,11 +227,30 @@ export async function revokeSession(session: Session, id: string, reply: Fastify
   return { ok: true }
 }
 
+export async function lockAdmin(connection: PoolClient, actor: string | null) {
+  await connection.query("SELECT pg_advisory_xact_lock(hashtext('charmeet:account-administration'))")
+  if (actor) {
+    const result = await connection.query("SELECT id FROM users WHERE id=$1 AND role='admin' AND status='active' AND mfa_secret IS NOT NULL FOR UPDATE", [actor])
+    if (!result.rowCount) throw denied()
+  }
+}
+
+export async function changeProfile(session: Session, displayName: string) {
+  return transaction(async connection => {
+    const { rows: [changed] } = await connection.query<User>(`
+      UPDATE users SET display_name=$2 WHERE id=$1 AND status='active' AND policy_version=$3 RETURNING *`,
+      [session.id, displayName, session.policy_version])
+    if (!changed) throw signIn()
+    await audit(connection, session.id, 'account.profile-update', session.id)
+    return { account: toAccount(changed) }
+  })
+}
+
 export async function createAccount(value: { username: string; email: string; displayName: string; password: string; role: Account['role'] }, actor: string | null, bootstrap = false) {
   const hashed = await passwordHash(value.password)
   try {
     return await transaction(async connection => {
-      await connection.query("SELECT pg_advisory_xact_lock(hashtext('charmeet:account-administration'))")
+      await lockAdmin(connection, actor)
       const user = (await connection.query<User>('INSERT INTO users(username,email,display_name,password_hash,role,must_change_password) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *', [value.username, value.email, value.displayName, hashed, value.role, !bootstrap])).rows[0]!
       await audit(connection, actor, bootstrap ? 'operator.account-create' : 'admin.account-create', user.id)
       return toManagedAccount(user)
@@ -249,7 +269,7 @@ export async function managedAccounts(after: string | null) {
 
 export async function setAccountStatus(actor: string, id: string, status: User['status']) {
   return transaction(async connection => {
-    await connection.query("SELECT pg_advisory_xact_lock(hashtext('charmeet:account-administration'))")
+    await lockAdmin(connection, actor)
     const user = (await connection.query<User>('SELECT * FROM users WHERE id=$1 FOR UPDATE', [id])).rows[0]
     if (!user) throw new NotFoundException()
     if (user.status === status) return toManagedAccount(user)
@@ -264,9 +284,27 @@ export async function setAccountStatus(actor: string, id: string, status: User['
   })
 }
 
+export async function setCreationPermission(actor: string, id: string, enabled: boolean) {
+  return transaction(async connection => {
+    await lockAdmin(connection, actor)
+    const { rows: [changed] } = await connection.query<User>(`
+      UPDATE users SET can_create_meetings=$2,policy_version=policy_version+1
+      WHERE id=$1 AND can_create_meetings<>$2 RETURNING *`, [id, enabled])
+    if (!changed) {
+      const { rows: [current] } = await connection.query<User>('SELECT * FROM users WHERE id=$1', [id])
+      if (!current) throw new NotFoundException()
+      return toManagedAccount(current)
+    }
+    await connection.query('UPDATE sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL', [id])
+    await audit(connection, actor, enabled ? 'admin.meeting-create-grant' : 'admin.meeting-create-revoke', id)
+    return toManagedAccount(changed)
+  })
+}
+
 export async function resetAccountPassword(actor: string | null, id: string, value: string) {
   const hashed = await passwordHash(value)
   return transaction(async connection => {
+    await lockAdmin(connection, actor)
     const user = (await connection.query<User>('UPDATE users SET password_hash=$2,must_change_password=true,policy_version=policy_version+1 WHERE id=$1 RETURNING *', [id, hashed])).rows[0]
     if (!user) throw new NotFoundException()
     await connection.query('UPDATE sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL', [id])

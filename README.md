@@ -19,8 +19,8 @@ The default gateway binds to the local machine. PostgreSQL and the API have no p
 
 - **Overview** lists upcoming meetings, invitations, and history. Create an instant meeting link or schedule a meeting in an IANA time zone.
 - **Meeting details** lets organizers reschedule, manage invitations and co-hosts, rotate links, cancel meetings, and download an iCalendar file. Guests who open a link see minimal meeting information.
-- **Calendar** lists scheduled meetings in the browser’s time zone. **Settings** controls appearance, language, password, and sessions.
-- **Administration** provisions accounts, resets passwords, disables or re-enables accounts, and shows recent audit events and service health.
+- **Calendar** lists scheduled meetings in the browser’s time zone. **Settings** controls appearance, language, display name, password, and sessions.
+- **Administration** provisions accounts, resets passwords, disables or re-enables accounts, manages who can create meetings and whether guests can join across the workspace, and shows recent audit events and service health.
 
 ## Develop and verify
 

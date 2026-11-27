@@ -47,6 +47,7 @@ export type Account = {
   username: string
   displayName: string
   role: 'admin' | 'member'
+  canCreateMeetings: boolean
   nextStep: 'change-password' | 'setup-mfa' | null
 }
 export type ManagedAccount = Omit<Account, 'nextStep'> & { email: string; status: 'active' | 'disabled' }
