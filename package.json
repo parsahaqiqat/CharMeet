@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "packageManager": "pnpm@11.25.0",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.7.0"
   },
   "scripts": {
     "build": "pnpm run typecheck && pnpm run build:api && vite build --config apps/portal/vite.config.ts",

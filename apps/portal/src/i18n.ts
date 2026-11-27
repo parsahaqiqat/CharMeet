@@ -1,4 +1,7 @@
 const persian: Record<string, string> = {
+  'Two-factor authentication': 'احراز هویت دومرحله‌ای',
+  'Two-factor authentication is enabled': 'احراز هویت دومرحله‌ای فعال است',
+  'Administrator MFA reset': 'احراز هویت چندمرحله‌ای مدیر بازنشانی شد',
   'Profile updated.': 'نمایه به‌روزرسانی شد.', 'Save profile': 'ذخیرهٔ نمایه',
   'Workspace policy': 'سیاست فضای کاری', 'Save policy': 'ذخیرهٔ سیاست',
   'Allow guest access across the workspace': 'اجازهٔ دسترسی مهمان در فضای کاری',

@@ -21,6 +21,7 @@ try {
     await connection.query('GRANT SELECT, INSERT, UPDATE ON users, sessions, mfa_enrollments, recovery_codes, meeting_occurrences, meetings, meeting_members TO charmeet_app')
     await connection.query('GRANT SELECT, INSERT, UPDATE, DELETE ON mfa_challenges TO charmeet_app')
     await connection.query('GRANT DELETE ON mfa_enrollments, recovery_codes TO charmeet_app')
+    await connection.query('GRANT SELECT, INSERT, UPDATE, DELETE ON login_limits TO charmeet_app')
     await connection.query('GRANT SELECT, UPDATE ON workspace_policy TO charmeet_app')
     await connection.query('GRANT SELECT, INSERT ON audit_events TO charmeet_app')
   })

@@ -245,7 +245,7 @@ class App {}
 
 async function checkDatabase() {
   const { rows } = await db.query<{ version: string }>('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1')
-  if (rows[0]?.version !== '002_workspace_policy.sql') throw new Error('Database schema does not match this build')
+  if (rows[0]?.version !== '003_account_lifetimes.sql') throw new Error('Database schema does not match this build')
 }
 
 await checkDatabase()

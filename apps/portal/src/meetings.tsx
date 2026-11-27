@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowUpRight, CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Clock3, Link, Plus, Search, Video, VideoOff } from 'lucide-react'
-import { scheduleInstant, slug, type Meeting, type MeetingInput } from '../../../packages/contracts/meetings'
+import type { Meeting, MeetingInput } from '../../../packages/contracts/meetings'
+import { meetingSlugPattern } from '../../../packages/contracts/slug'
 import { allMeetings, api, useLoad } from './client'
 import { Loading, Notice, PublicHeader, fields, useAction, usePreferences } from './ui'
 
@@ -53,7 +54,7 @@ export function Home({ canCreate }: { canCreate: boolean }) {
     try {
       const destination = new URL(value, location.origin)
       const [, prefix, rawSlug, extra] = destination.pathname.split('/')
-      if (destination.origin !== location.origin || prefix !== 'm' || !slug.safeParse(rawSlug).success || extra !== undefined) throw new Error()
+      if (destination.origin !== location.origin || prefix !== 'm' || (!rawSlug || !meetingSlugPattern.test(rawSlug)) || extra !== undefined) throw new Error()
       location.assign(destination.pathname)
     } catch { setInvalid(true) }
   }
@@ -161,11 +162,13 @@ export function MeetingForm({ meeting }: { meeting?: Meeting }) {
       let end: string | null = null
       if (kind === 'scheduled') {
         try {
-          const disambiguation = form.get('disambiguation') as 'earlier' | 'later' | null
+          const { scheduleInstant } = await import('../../../packages/contracts/scheduling')
+          const value = form.get('disambiguation')
+          const disambiguation = value === 'earlier' || value === 'later' ? value : 'reject'
           start = meeting?.startAt && startAt === localDate(meeting.startAt, meeting.timeZone) && zone === meeting.timeZone
-            ? meeting.startAt : scheduleInstant(startAt, zone, disambiguation ?? 'reject')
+            ? meeting.startAt : scheduleInstant(startAt, zone, disambiguation)
           end = meeting?.endAt && endAt === localDate(meeting.endAt, meeting.timeZone) && zone === meeting.timeZone
-            ? meeting.endAt : scheduleInstant(endAt, zone, disambiguation ?? 'reject')
+            ? meeting.endAt : scheduleInstant(endAt, zone, disambiguation)
         } catch {
           setAmbiguity(true)
           throw new Error('Choose a valid start and end time for this time zone.')

@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { Temporal } from '@js-temporal/polyfill'
+import { meetingSlugPattern } from './slug'
 
 export const uuid = z.uuid()
-export const slug = z.string().regex(/^[A-Za-z0-9_-]{22}$/)
+export const slug = z.string().regex(meetingSlugPattern)
 export const username = z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9_.-]{2,39}$/)
 export const displayName = z.string().trim().min(1).max(80).regex(/^[^\u0000-\u001f\u007f]+$/u)
 export const password = z.string().min(14).max(128).refine(value => !/^(password|qwerty|admin|letmein|1234567890)/i.test(value), 'Choose a less predictable password')
@@ -48,20 +48,14 @@ export type Account = {
   displayName: string
   role: 'admin' | 'member'
   canCreateMeetings: boolean
+  mfaEnabled: boolean
   nextStep: 'change-password' | 'setup-mfa' | null
 }
-export type ManagedAccount = Omit<Account, 'nextStep'> & { email: string; status: 'active' | 'disabled' }
+export type ManagedAccount = Omit<Account, 'nextStep' | 'mfaEnabled'> & { email: string; status: 'active' | 'disabled' }
 
 export function validateSchedule(input: MeetingInput) {
   if (input.kind === 'instant') return input.startAt === null && input.endAt === null
   return Boolean(input.startAt && input.endAt && Date.parse(input.endAt) > Date.parse(input.startAt))
-}
-
-export function scheduleInstant(local: string, zone: string, disambiguation: 'reject' | 'earlier' | 'later' = 'reject') {
-  const wallTime = Temporal.PlainDateTime.from(local)
-  const zoned = wallTime.toZonedDateTime(zone, { disambiguation })
-  if (!zoned.toPlainDateTime().equals(wallTime)) throw new RangeError('This local time does not exist')
-  return zoned.toInstant().toString()
 }
 
 export function evaluateJoin(input: {

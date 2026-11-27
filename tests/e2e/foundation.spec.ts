@@ -196,4 +196,8 @@ test('portal, authorization, account lifecycle and upstream-disabled media', asy
   await page.getByLabel('Verification code').fill(recovery!)
   await page.getByRole('button', { name: 'Verify and sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Meeting overview' })).toBeVisible()
+  execFileSync('docker', ['compose', '-p', project, 'exec', '-T', 'api', 'charmeet', 'admin', 'recover-mfa', '--username', admin, '--confirm', admin])
+  expect((await page.request.get('/api/v1/admin/users')).status()).toBe(401)
+  await signIn(page, admin, adminPassword)
+  await expect(page.getByRole('heading', { name: 'Set up two-factor authentication' })).toBeVisible()
 })

@@ -1,12 +1,12 @@
-import { BadRequestException, ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common'
-import { createCipheriv, createDecipheriv, createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
-import { promisify } from 'node:util'
+import { BadRequestException, ConflictException, HttpException, NotFoundException, UnauthorizedException } from '@nestjs/common'
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 import { Secret, TOTP } from 'otpauth'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { PoolClient } from 'pg'
 import type { Account, ManagedAccount } from '../../../packages/contracts/meetings'
 import { audit, db, secret, transaction } from './db'
 import { cookie, cookieName, cookieOptions, denied, isUniqueConflict, signIn } from './input'
+import { hashPassword, verifyPassword } from './passwords'
 
 type User = {
   id: string
@@ -17,32 +17,20 @@ type User = {
   status: ManagedAccount['status']
   must_change_password: boolean
   password_hash: string
+  temporary_password_expires_at: Date | null
   mfa_secret: string | null
   mfa_last_step: string | null
   policy_version: number
   can_create_meetings: boolean
 }
-type Session = User & { session_id: string; mfa_verified: boolean }
+type Session = User & { session_id: string; mfa_verified: boolean; last_seen_at: Date }
 const sessionDuration = 12 * 60 * 60
-const derive = promisify(scrypt)
 const key = Buffer.from(secret('CHARMEET_MFA_KEY'), 'hex')
 if (key.length !== 32) throw new Error('Invalid MFA encryption key')
 
 export const randomToken = () => randomBytes(32).toString('base64url')
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 const invalidLogin = () => new UnauthorizedException({ code: 'INVALID_CREDENTIALS', message: 'The credentials were not accepted.' })
-
-async function passwordHash(value: string, salt = randomBytes(16).toString('hex')) {
-  const hash = await derive(value, salt, 64) as Buffer
-  return `${salt}:${hash.toString('hex')}`
-}
-
-async function verify(value: string, saved?: string) {
-  const fallback = `${'0'.repeat(32)}:${'0'.repeat(128)}`
-  const reference = saved ?? fallback
-  const calculated = await passwordHash(value, reference.split(':')[0])
-  return timingSafeEqual(Buffer.from(calculated), Buffer.from(reference)) && Boolean(saved)
-}
 
 function encryption(value: string) {
   const iv = randomBytes(12)
@@ -72,7 +60,7 @@ function timestep(value: string, code: string, last: string | null) {
 
 export function toAccount(user: User): Account {
   return {
-    id: user.id, displayName: user.display_name, username: user.username, role: user.role, canCreateMeetings: user.can_create_meetings,
+    id: user.id, displayName: user.display_name, username: user.username, role: user.role, canCreateMeetings: user.can_create_meetings, mfaEnabled: Boolean(user.mfa_secret),
     nextStep: user.must_change_password ? 'change-password' : user.role === 'admin' && !user.mfa_secret ? 'setup-mfa' : null,
   }
 }
@@ -95,10 +83,16 @@ export async function lookupSession(request: FastifyRequest) {
   const token = cookie(request, 'session')
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null
   const result = await db.query<Session>(`
-    SELECT u.*, s.id AS session_id, s.mfa_verified FROM sessions s JOIN users u ON u.id = s.user_id
+    SELECT u.*, s.id AS session_id, s.mfa_verified, s.last_seen_at FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now()
-      AND u.status='active' AND u.policy_version=s.policy_version AND (u.mfa_secret IS NULL OR s.mfa_verified)`, [digest(token)])
-  return result.rows[0] ?? null
+      AND u.status='active' AND u.policy_version=s.policy_version AND (u.mfa_secret IS NULL OR s.mfa_verified)
+      AND s.last_seen_at>now()-interval '30 minutes'
+      AND (u.temporary_password_expires_at IS NULL OR u.temporary_password_expires_at>now())`, [digest(token)])
+  const session = result.rows[0]
+  if (session && Date.now() - session.last_seen_at.getTime() >= 5 * 60000) {
+    await db.query("UPDATE sessions SET last_seen_at=now() WHERE id=$1 AND revoked_at IS NULL AND last_seen_at<=now()-interval '5 minutes'", [session.session_id])
+  }
+  return session ?? null
 }
 
 export async function requireSession(request: FastifyRequest, allowSetup = false) {
@@ -114,12 +108,32 @@ export async function requireAdmin(request: FastifyRequest) {
   return session
 }
 
+async function checkLoginRate(username: string) {
+  await db.query(`DELETE FROM login_limits WHERE username_hash IN
+    (SELECT username_hash FROM login_limits WHERE expires_at<now()-interval '5 minutes' ORDER BY expires_at LIMIT 100)`)
+  const { rows: [saved] } = await db.query<{ attempts: number }>(`
+    INSERT INTO login_limits(username_hash,expires_at,attempts) VALUES ($1,now()+interval '1 minute',1)
+    ON CONFLICT(username_hash) DO UPDATE SET
+      attempts=CASE WHEN login_limits.expires_at<=now() THEN 1 ELSE least(login_limits.attempts+1,11) END,
+      expires_at=CASE WHEN login_limits.expires_at<=now() THEN excluded.expires_at ELSE login_limits.expires_at END
+    RETURNING attempts`, [digest(username)])
+  if (!saved || saved.attempts > 10) throw new HttpException({ code: 'RATE_LIMITED', message: 'Too many requests. Try again shortly.' }, 429)
+}
+
+function temporaryPasswordExpired(user: User) {
+  return user.temporary_password_expires_at !== null && user.temporary_password_expires_at.getTime() <= Date.now()
+}
+
 export async function login(value: { username: string; password: string }, reply: FastifyReply) {
+  await checkLoginRate(value.username)
   const candidate = (await db.query<User>('SELECT * FROM users WHERE username=$1', [value.username])).rows[0]
-  if (!await verify(value.password, candidate?.password_hash) || candidate?.status !== 'active') throw invalidLogin()
-  const result = await transaction(async connection => {
+  const result = await verifyPassword(value.password, candidate?.password_hash)
+  if (!result.valid || candidate?.status !== 'active' || temporaryPasswordExpired(candidate)) throw invalidLogin()
+  const upgraded = result.needsUpgrade ? await hashPassword(value.password) : null
+  const loginResult = await transaction(async connection => {
     const current = (await connection.query<User>('SELECT * FROM users WHERE id=$1 FOR UPDATE', [candidate.id])).rows[0]
-    if (!current || current.status !== 'active' || current.password_hash !== candidate.password_hash) throw invalidLogin()
+    if (!current || current.status !== 'active' || current.password_hash !== candidate.password_hash || temporaryPasswordExpired(current)) throw invalidLogin()
+    if (upgraded) await connection.query('UPDATE users SET password_hash=$2 WHERE id=$1', [current.id, upgraded])
     if (current.mfa_secret) {
       const token = randomToken()
       await connection.query("DELETE FROM mfa_challenges WHERE expires_at < now()")
@@ -128,12 +142,12 @@ export async function login(value: { username: string; password: string }, reply
     }
     return { account: toAccount(current), token: await createSession(connection, current, false) } as const
   })
-  if ('challenge' in result) {
-    reply.setCookie(cookieName('challenge'), result.challenge!, { ...cookieOptions, maxAge: 300 })
+  if ('challenge' in loginResult) {
+    reply.setCookie(cookieName('challenge'), loginResult.challenge!, { ...cookieOptions, maxAge: 300 })
     return { mfaRequired: true }
   }
-  setSession(reply, result.token)
-  return { account: result.account }
+  setSession(reply, loginResult.token)
+  return { account: loginResult.account }
 }
 
 export async function finishLogin(request: FastifyRequest, reply: FastifyReply, code: string) {
@@ -144,7 +158,7 @@ export async function finishLogin(request: FastifyRequest, reply: FastifyReply, 
     const user = (await connection.query<User>(`
       SELECT u.* FROM mfa_challenges c JOIN users u ON u.id=c.user_id
       WHERE c.token_hash=$1 AND c.expires_at>now() AND c.policy_version=u.policy_version AND u.status='active' FOR UPDATE OF u`, [challengeHash])).rows[0]
-    if (!user?.mfa_secret) throw invalidLogin()
+    if (!user?.mfa_secret || temporaryPasswordExpired(user)) throw invalidLogin()
     const consumed = await connection.query('DELETE FROM mfa_challenges WHERE token_hash=$1 AND expires_at>now()', [challengeHash])
     if (consumed.rowCount !== 1) throw invalidLogin()
     const step = timestep(decryption(user.mfa_secret), code, user.mfa_last_step)
@@ -170,11 +184,11 @@ export async function logout(request: FastifyRequest, reply: FastifyReply) {
 }
 
 export async function changePassword(session: Session, current: string, next: string, reply: FastifyReply) {
-  if (current === next || !await verify(current, session.password_hash)) throw new BadRequestException('Choose a new password and verify your current password.')
-  const hash = await passwordHash(next)
+  if (current === next || !(await verifyPassword(current, session.password_hash)).valid) throw new BadRequestException('Choose a new password and verify your current password.')
+  const hash = await hashPassword(next)
   const result = await transaction(async connection => {
     const user = (await connection.query<User>(`
-      UPDATE users SET password_hash=$2, must_change_password=false, policy_version=policy_version+1
+      UPDATE users SET password_hash=$2, must_change_password=false, temporary_password_expires_at=NULL, policy_version=policy_version+1
       WHERE id=$1 AND policy_version=$3 AND status='active' RETURNING *`, [session.id, hash, session.policy_version])).rows[0]
     if (!user) throw signIn()
     await connection.query('UPDATE sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL', [user.id])
@@ -247,11 +261,11 @@ export async function changeProfile(session: Session, displayName: string) {
 }
 
 export async function createAccount(value: { username: string; email: string; displayName: string; password: string; role: Account['role'] }, actor: string | null, bootstrap = false) {
-  const hashed = await passwordHash(value.password)
+  const hashed = await hashPassword(value.password)
   try {
     return await transaction(async connection => {
       await lockAdmin(connection, actor)
-      const user = (await connection.query<User>('INSERT INTO users(username,email,display_name,password_hash,role,must_change_password) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *', [value.username, value.email, value.displayName, hashed, value.role, !bootstrap])).rows[0]!
+      const user = (await connection.query<User>("INSERT INTO users(username,email,display_name,password_hash,role,must_change_password,temporary_password_expires_at) VALUES ($1,$2,$3,$4,$5,$6,CASE WHEN $6 THEN now()+interval '72 hours' END) RETURNING *", [value.username, value.email, value.displayName, hashed, value.role, !bootstrap])).rows[0]!
       await audit(connection, actor, bootstrap ? 'operator.account-create' : 'admin.account-create', user.id)
       return toManagedAccount(user)
     })
@@ -302,13 +316,28 @@ export async function setCreationPermission(actor: string, id: string, enabled: 
 }
 
 export async function resetAccountPassword(actor: string | null, id: string, value: string) {
-  const hashed = await passwordHash(value)
+  const hashed = await hashPassword(value)
   return transaction(async connection => {
     await lockAdmin(connection, actor)
-    const user = (await connection.query<User>('UPDATE users SET password_hash=$2,must_change_password=true,policy_version=policy_version+1 WHERE id=$1 RETURNING *', [id, hashed])).rows[0]
+    const user = (await connection.query<User>("UPDATE users SET password_hash=$2,must_change_password=true,temporary_password_expires_at=now()+interval '72 hours',policy_version=policy_version+1 WHERE id=$1 RETURNING *", [id, hashed])).rows[0]
     if (!user) throw new NotFoundException()
     await connection.query('UPDATE sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL', [id])
     await audit(connection, actor, 'account.password-reset', id)
     return toManagedAccount(user)
+  })
+}
+
+export async function recoverAdminMfa(id: string) {
+  return transaction(async connection => {
+    await lockAdmin(connection, null)
+    const { rows: [admin] } = await connection.query<User>(`
+      UPDATE users SET mfa_secret=NULL,mfa_last_step=NULL,policy_version=policy_version+1
+      WHERE id=$1 AND role='admin' AND status='active' RETURNING *`, [id])
+    if (!admin) throw new NotFoundException('Active administrator not found.')
+    await connection.query('UPDATE sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL', [id])
+    await connection.query('DELETE FROM mfa_enrollments WHERE session_id IN (SELECT id FROM sessions WHERE user_id=$1)', [id])
+    await connection.query('DELETE FROM mfa_challenges WHERE user_id=$1', [id])
+    await connection.query('DELETE FROM recovery_codes WHERE user_id=$1', [id])
+    await audit(connection, null, 'operator.mfa-recovery', id)
   })
 }

@@ -8,6 +8,7 @@
   --cm-surface-raised: var(--color-raised);
   --cm-stage: var(--color-sunken);
   --cm-border: var(--color-line);
+  --cm-field-border: color-mix(in srgb, var(--color-muted) 73%, var(--color-line));
   --cm-text: var(--color-text);
   --cm-muted: var(--color-muted);
   --cm-primary: var(--color-accent);
@@ -45,7 +46,7 @@ legend { font-weight: var(--font-weight-semibold); padding: 0; margin-block-end:
 label { display: grid; gap: var(--space-2); font-weight: var(--font-weight-medium); min-inline-size: 0; }
 input:not([type='checkbox']), textarea, select {
   display: block; inline-size: 100%; min-inline-size: 0; min-block-size: var(--layout-target);
-  padding: var(--space-2) var(--space-3); border: 1px solid var(--cm-border); border-radius: var(--radius-medium);
+  padding: var(--space-2) var(--space-3); border: 1px solid var(--cm-field-border); border-radius: var(--radius-medium);
   background: var(--cm-surface); color: var(--cm-text);
 }
 input::placeholder, textarea::placeholder { color: var(--cm-muted); opacity: 1; }

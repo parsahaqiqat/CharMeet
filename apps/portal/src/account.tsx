@@ -121,6 +121,7 @@ export function Settings({ account, onAccount }: { account: Account; onAccount: 
   const sessions = useLoad<{ sessions: Session[] }>('/auth/sessions')
   const action = useAction()
   const profile = useAction()
+  const [enrollingMfa, setEnrollingMfa] = useState(false)
   const [profileSaved, setProfileSaved] = useState(false)
   return <div className="stack wide-gap">
     <h1>{t('Settings')}</h1>
@@ -155,6 +156,12 @@ export function Settings({ account, onAccount }: { account: Account; onAccount: 
       </section>
     </div>
     <section className="panel stack">
+      <h2>{t('Two-factor authentication')}</h2>
+      {account.mfaEnabled ? <span className="status positive">{t('Two-factor authentication is enabled')}</span> :
+        enrollingMfa ? <MfaForm complete={next => { onAccount(next); setEnrollingMfa(false); sessions.reload() }}/> :
+        <button className="button secondary" onClick={() => setEnrollingMfa(true)}>{t('Set up two-factor authentication')}</button>}
+    </section>
+    <section className="panel stack">
       <h2>{t('Sessions')}</h2>
       {sessions.error && <Notice error>{sessions.error}</Notice>}
       {action.error && <Notice error>{action.error}</Notice>}
@@ -187,6 +194,7 @@ const auditLabel: Record<string, string> = {
   'account.mfa-enable': 'Two-factor authentication enabled',
   'account.recovery-code': 'Recovery code used',
   'operator.sessions-revoke': 'Administrator sessions revoked',
+  'operator.mfa-recovery': 'Administrator MFA reset',
   'meeting.create': 'Meeting created',
   'meeting.update': 'Meeting updated',
   'meeting.cancel': 'Meeting canceled',

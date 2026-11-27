@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { calendarFile, evaluateJoin, scheduleInstant, validateSchedule, type Meeting, type MeetingInput } from '../packages/contracts/meetings'
+import { calendarFile, evaluateJoin, validateSchedule, type Meeting, type MeetingInput } from '../packages/contracts/meetings'
+import { scheduleInstant } from '../packages/contracts/scheduling'
 
 test('only authenticated active invited identities bypass the lobby', () => {
   const base = { status: 'active', allowGuests: true, banned: false } as const

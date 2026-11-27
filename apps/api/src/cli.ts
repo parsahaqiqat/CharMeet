@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util'
 import { readFile, stat } from 'node:fs/promises'
 import { stdin, stdout } from 'node:process'
-import { createAccount, resetAccountPassword } from './auth'
+import { createAccount, recoverAdminMfa, resetAccountPassword } from './auth'
 import { db, transaction, audit } from './db'
 import { userInput, username, password } from '../../../packages/contracts/meetings'
 
@@ -46,7 +46,7 @@ async function getPassword(filename?: string) {
 try {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { username: { type: 'string' }, email: { type: 'string' }, 'display-name': { type: 'string' }, 'password-file': { type: 'string' }, format: { type: 'string' } },
+    options: { username: { type: 'string' }, email: { type: 'string' }, 'display-name': { type: 'string' }, 'password-file': { type: 'string' }, format: { type: 'string' }, confirm: { type: 'string' } },
   })
   switch (positionals.join(' ')) {
     case 'admin create': {
@@ -64,12 +64,16 @@ try {
       break
     }
     case 'admin reset-password':
+    case 'admin recover-mfa':
     case 'admin revoke-sessions': {
       const account = username.parse(values.username)
       const { rows: [row] } = await db.query<{ id: string }>("SELECT id FROM users WHERE role='admin' AND username=$1", [account])
       if (!row) throw new Error('Administrator not found.')
       if (positionals[1] === 'reset-password') {
         await resetAccountPassword(null, row.id, await getPassword(values['password-file']))
+      } else if (positionals[1] === 'recover-mfa') {
+        if (values.confirm !== account) throw new Error('Repeat the username with --confirm to clear this administrator’s MFA and revoke all sessions.')
+        await recoverAdminMfa(row.id)
       } else {
         await transaction(async connection => {
           await connection.query('UPDATE users SET policy_version=policy_version+1 WHERE id=$1', [row.id])
@@ -85,7 +89,7 @@ try {
       console.log(values.format === 'json' ? JSON.stringify({ database: 'ready', migrations: rows.map(row => row.version), conferencingAvailable: false }) : 'Database ready. Live conferencing unavailable.')
       break
     }
-    default: throw new Error('Use admin create, admin list, admin reset-password, admin revoke-sessions, or doctor.')
+    default: throw new Error('Use admin create, admin list, admin reset-password, admin recover-mfa, admin revoke-sessions, or doctor.')
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'The command failed.')

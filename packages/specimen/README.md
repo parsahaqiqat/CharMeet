@@ -2,7 +2,7 @@
 
 The portal loads the published Chartaab export from Specimen before its component styles. The component styles map portal semantics to the exported colors, typography, spacing, borders, radii and motion. The official light and dark modes and the automatic system mode are in the same snapshot. The bundled Alexandria and Vazirmatn font files each include their SIL Open Font License in the portal's `public/fonts` directory.
 
-The snapshot's manifest records its source, version, ETag and SHA-256 checksum. A build validates the manifest and CSS without reaching Specimen.
+The snapshot's manifest records its source, version, ETag and SHA-256 checksum. A build validates the manifest, CSS, portal token references, and contrast for core colors in both themes without reaching Specimen.
 
 ## Refresh a snapshot
 
