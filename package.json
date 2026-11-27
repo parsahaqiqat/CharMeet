@@ -14,7 +14,8 @@
     "test": "tsx --test tests/*.test.ts",
     "test:integration": "playwright test",
     "design:validate": "node packages/specimen/validate.mjs",
-    "design:sync": "node packages/specimen/sync.mjs"
+    "design:sync": "node packages/specimen/sync.mjs",
+    "test:jitsi-proof": "node jitsi/proof/run.mjs"
   },
   "type": "module",
   "dependencies": {

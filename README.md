@@ -37,7 +37,7 @@ pnpm exec playwright install chromium
 pnpm test:integration
 ```
 
-Use the dedicated verification project for the browser suite. Shut down another Compose project serving port 8787 first. The browser suite creates synthetic users and meetings in the verification database. It uses a synthetic capture stream to exercise the preview interface.
+Use the dedicated verification project for the browser suite. Shut down another Compose project serving port 8787 first. The browser suite creates synthetic users and meetings in the verification database. It uses a synthetic capture stream to exercise the preview interface. The [Jitsi proof](jitsi/proof/README.md) runs separately against pinned images.
 
 Run `pnpm dev` for hot reload against the running local gateway. Open <http://127.0.0.1:5173>.
 
