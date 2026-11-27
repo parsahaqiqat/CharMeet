@@ -1,6 +1,6 @@
 # CharMeet
 
-CharMeet is a self-hosted meeting workspace built by Chartaab. The current development build supports workspace accounts, meeting links, scheduling, invitations, and calendar export. Live rooms, guest admission, and moderator controls are still in development.
+CharMeet is a self-hosted meeting workspace for [CharTaab](https://chartaab.ir). The current development build supports workspace accounts, meeting links, scheduling, invitations, and calendar export. Live rooms, guest admission, and moderator controls are still in development.
 
 ## Run the development build
 
@@ -47,6 +47,6 @@ If an administrator has lost their authenticator and recovery codes, a server op
 
 ## Design and architecture
 
-All implemented portal routes load the same bundled Chartaab light and dark tokens. The checked-in Specimen snapshot is checksum-validated during builds. See the [theme workflow](packages/specimen/README.md) and [implementation status](docs/implementation-status.md).
+All implemented portal routes load the same bundled CharTaab light and dark tokens. The checked-in Specimen snapshot is checksum-validated during builds. See the [theme workflow](packages/specimen/README.md) and [implementation status](docs/implementation-status.md).
 
 The [architecture and implementation specification](CharMeet_Product_Architecture_and_Implementation.md) describes release requirements. The [implementation status](docs/implementation-status.md) records the scope and verification of this development build.
