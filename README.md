@@ -2,18 +2,42 @@
 
 CharMeet is a self-hosted meeting workspace for [CharTaab](https://chartaab.ir). The current development build supports workspace accounts, meeting links, scheduling, invitations, and calendar export. Live rooms, guest admission, and moderator controls are still in development.
 
-## Run the development build
+## Install and run locally
 
-Install Docker Engine with Compose v2 or Docker Desktop. From the repository root:
+1. Install Git and Docker Engine with the Compose v2 plugin, or Docker Desktop. Start Docker and check that `docker info` and `docker compose version` work.
+2. Clone the repository and build the containers. The first build needs access to the container and package registries. The containers include the application runtime and PostgreSQL.
 
-```sh
-docker compose up --build -d --wait
-docker compose exec api charmeet admin create --username admin --email admin@example.org
-```
+   ```sh
+   git clone https://github.com/parsahaqiqat/CharMeet.git
+   cd CharMeet
+   docker compose up --build -d --wait
+   docker compose ps -a
+   ```
 
-Open <http://localhost:8787>. The CLI prompts for the password without echoing it. Sign in with that password and complete two-factor authentication using an authenticator app. Save the recovery codes offline. In **Administration**, create member accounts and deliver their temporary passwords over a private channel. Members change their temporary passwords on first sign-in. Temporary passwords expire after 72 hours.
+3. After the API is healthy, create your first administrator. Replace the example email with your own. Use a password of at least 14 characters when prompted.
 
-The default gateway binds to the local machine. PostgreSQL and the API have no published ports. Compose generates separate database administrator, migrator, runtime, and MFA credentials. Keep the named volumes together if moving the workspace. Use `docker compose stop` to stop it while preserving data. The current build is for local evaluation.
+   ```sh
+   docker compose exec api charmeet admin create --username admin --email admin@example.org
+   ```
+
+4. Open <http://localhost:8787> in a browser. Sign in and enroll in two-factor authentication with an authenticator app. Save your recovery codes offline. Use **Administration → Accounts** to provision other users. Share temporary passwords through a private channel. They expire after 72 hours and must be replaced at the next sign-in.
+
+The default configuration is loopback-only and intended for local evaluation. Compose creates the database and application secrets in Docker volumes. The bundled theme works without a design-service credential during installation, builds, and runtime.
+
+If port 8787 is already in use, copy `.env.example` to `.env` and change both settings together. For example, set `CHARMEET_ORIGIN=http://localhost:8788` and `CHARMEET_HTTP_MAPPING=127.0.0.1:8788:8788`, then rerun the startup command and open the matching URL.
+
+## Stop, restart, and rebuild
+
+| Task | Command |
+| --- | --- |
+| Stop and keep data | `docker compose stop` |
+| Start existing containers | `docker compose up -d --wait` |
+| Rebuild after updating the checkout | `docker compose up --build -d --wait` |
+| Remove containers while keeping data | `docker compose down` |
+
+The named volumes hold the database, credentials, and gateway state. Preserve them together when moving the installation. Adding `--volumes` to `down` deletes saved accounts, meetings, and generated credentials.
+
+If startup fails, run `docker compose ps -a` and `docker compose logs --tail 100 bootstrap db migrate api gateway`. The bootstrap and migration containers should show exit code 0. Once the API is running, `docker compose exec api charmeet doctor --format json` reports the schema and service status.
 
 ## Use the workspace
 
@@ -24,7 +48,7 @@ The default gateway binds to the local machine. PostgreSQL and the API have no p
 
 ## Develop and verify
 
-Use Node 24.7 or later in the Node 24 series and the pnpm version in `package.json`.
+For development outside the containers, use Node 24.7 or later in the Node 24 series and the pnpm version in `package.json`.
 
 ```sh
 corepack enable
@@ -35,18 +59,23 @@ pnpm test
 docker compose -p charmeet-verification up --build -d --wait
 pnpm exec playwright install chromium
 pnpm test:integration
+docker compose -p charmeet-verification down
 ```
 
 Use the dedicated verification project for the browser suite. Shut down another Compose project serving port 8787 first. The browser suite creates synthetic users and meetings in the verification database. It uses a synthetic capture stream to exercise the preview interface. The [conferencing proof](conferencing/proof/README.md) runs separately against pinned images.
 
 Run `pnpm dev` for hot reload against the running local gateway. Open <http://127.0.0.1:5173>.
 
-Check application status with `docker compose ps -a`, `docker compose logs --tail 100 api db gateway`, and `docker compose exec api charmeet doctor --format json`. The CLI also provides `admin list`, `admin reset-password`, and `admin revoke-sessions`. Password-taking commands accept interactive entry or a private file via `--password-file`.
+The CLI also provides `admin list`, `admin reset-password`, and `admin revoke-sessions`. Password-taking commands accept interactive entry or a private file via `--password-file`.
 
 If an administrator has lost their authenticator and recovery codes, a server operator can run `docker compose exec api charmeet admin recover-mfa --username admin --confirm admin`. This revokes that administrator's sessions and recovery codes and requires MFA re-enrollment at the next sign-in.
 
 ## Design and architecture
 
-All implemented portal routes load the same bundled CharTaab light and dark tokens. The checked-in Specimen snapshot is checksum-validated during builds. See the [theme workflow](packages/specimen/README.md) and [implementation status](docs/implementation-status.md).
+All implemented portal routes load the same bundled CharTaab light and dark tokens. The checked-in Specimen snapshot is checksum-validated during builds. See the [theme workflow](packages/specimen/README.md).
 
 The [architecture and implementation specification](CharMeet_Product_Architecture_and_Implementation.md) describes release requirements. The [implementation status](docs/implementation-status.md) records the scope and verification of this development build.
+
+## License
+
+CharMeet source code is licensed under [Apache 2.0](LICENSE). Bundled fonts and third-party libraries retain their own licenses. [NOTICE](NOTICE) covers attribution and the CharTaab design assets.

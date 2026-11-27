@@ -8,3 +8,11 @@ Alexandria
 .specimen-staging
 
 .specimen-staging-*
+**/.env
+**/.env.*
+**/credentials
+**/secrets
+**/.specimen-key
+**/*.pem
+**/*.key
+packages/specimen/sync.mjs

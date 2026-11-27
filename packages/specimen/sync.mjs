@@ -49,6 +49,9 @@ if (response.status === 304) {
     brand: 'chartaab', version, source: base + '/tokens.css', etag: response.headers.get('etag'),
     contentVersion: response.headers.get('x-content-version'), sha256: sha256(css),
   }
+  if ([css, JSON.stringify(manifest)].some(value => value.includes(credential))) {
+    throw new Error('Specimen returned credential material. The export was not staged.')
+  }
   if (cached?.manifest.version === version && cached.manifest.sha256 === manifest.sha256 &&
       cached.manifest.etag === manifest.etag && cached.manifest.contentVersion === manifest.contentVersion) {
     console.log(`The verified Chartaab v${version} snapshot is current.`)

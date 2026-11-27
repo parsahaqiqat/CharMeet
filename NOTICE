@@ -1,0 +1,12 @@
+CharMeet
+Copyright 2026 CharTaab
+
+CharMeet's original source is licensed under the Apache License, Version 2.0.
+The license does not grant rights to CharTaab branding or trademarks.
+The bundled CharTaab design snapshot is provided for use with CharMeet.
+Public redistribution of the snapshot requires permission from CharTaab.
+
+Alexandria and Vazirmatn are distributed under the SIL Open Font License 1.1.
+Their copyright and license texts are in apps/portal/public/fonts and ship
+with the portal. The portal build includes the licenses of bundled libraries
+at /licenses/third-party.md. Other dependencies retain their own licenses.

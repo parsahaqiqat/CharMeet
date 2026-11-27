@@ -6,7 +6,7 @@ The snapshot's manifest records its source, version, ETag and SHA-256 checksum. 
 
 ## Refresh a snapshot
 
-1. Provide the read-only maintainer credential through `SPECIMEN_API_KEY` or a private file via `SPECIMEN_API_KEY_FILE`.
+1. Run the refresh on a trusted maintainer machine. Supply a read-only credential through the process environment or point `SPECIMEN_API_KEY_FILE` to a private file outside the checkout. Keep credential values out of the repository, example configuration, build arguments, and logs.
 2. Run `pnpm design:sync`. It discovers the published Chartaab version, sends the current ETag when applicable, and validates the CSS. A changed export is written to an ignored staging directory.
 3. Review the CSS changes, published source version, and redistribution permission before copying the staged `tokens.css` and `manifest.json` together into `packages/specimen/snapshot/`.
 4. Run `pnpm design:validate`, the production build, and the portal browser checks. Review both explicit themes, automatic mode, contrast, and Persian layout before committing the snapshot.

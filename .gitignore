@@ -12,3 +12,10 @@ playwright-report/
 Alexandria/
 
 .specimen-staging-*/
+
+# Local credential files
+credentials/
+secrets/
+.specimen-key
+*.pem
+*.key

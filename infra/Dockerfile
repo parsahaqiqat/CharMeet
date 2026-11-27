@@ -17,7 +17,7 @@ RUN pnpm install --prod --frozen-lockfile
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS api
 WORKDIR /srv/charmeet
 ENV NODE_ENV=production
-COPY package.json ./
+COPY package.json LICENSE NOTICE ./
 COPY --from=production-dependencies /srv/charmeet/node_modules ./node_modules
 COPY --from=build /srv/charmeet/dist/api ./dist/api
 COPY packages/db ./packages/db
@@ -27,4 +27,5 @@ CMD ["node", "dist/api/main.js"]
 
 FROM caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d AS gateway
 COPY --from=build /srv/charmeet/dist/portal /srv
+COPY LICENSE NOTICE /srv/licenses/
 COPY infra/Caddyfile /etc/caddy/Caddyfile
