@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node /srv/charmeet/dist/api/cli.js "$@"

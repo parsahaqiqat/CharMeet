@@ -1,0 +1,105 @@
+name: charmeet
+services:
+  bootstrap:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    entrypoint: ["/bin/sh", "/bootstrap.sh"]
+    network_mode: none
+    volumes:
+      - ./infra/bootstrap.sh:/bootstrap.sh:ro
+      - db-data:/db:ro
+      - db-secrets:/secrets/db
+      - api-secrets:/secrets/api
+      - migration-secrets:/secrets/migrate
+
+  db:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_DB: charmeet
+      POSTGRES_PASSWORD_FILE: /run/charmeet/db/admin
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - db-secrets:/run/charmeet/db:ro
+      - ./infra/init-db.sh:/docker-entrypoint-initdb.d/10-charmeet.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "charmeet"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [data]
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+      target: api
+    image: charmeet-api:development
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["node", "dist/api/migrate.js"]
+    environment:
+      PGUSER: charmeet_migrate
+      PGPASSWORD_FILE: /run/charmeet/migrate/migrate
+    volumes:
+      - migration-secrets:/run/charmeet/migrate:ro
+    networks: [data]
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+      target: api
+    image: charmeet-api:development
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      CHARMEET_ORIGIN: ${CHARMEET_ORIGIN:-http://localhost:8787}
+      PGPASSWORD_FILE: /run/charmeet/api/app
+      CHARMEET_MFA_KEY_FILE: /run/charmeet/api/mfa
+    volumes:
+      - api-secrets:/run/charmeet/api:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+    networks: [data, edge]
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+      target: gateway
+    image: charmeet-gateway:development
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      CHARMEET_ORIGIN: ${CHARMEET_ORIGIN:-http://localhost:8787}
+    ports:
+      - "${CHARMEET_HTTP_MAPPING:-127.0.0.1:8787:8787}"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [edge]
+    restart: unless-stopped
+
+networks:
+  data:
+    internal: true
+  edge:
+
+volumes:
+  db-data:
+  db-secrets:
+  api-secrets:
+  migration-secrets:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,13 @@
+release: stable-11509-1
+dockerSource:
+  repository: https://github.com/jitsi/docker-jitsi-meet
+  commit: 0e9dbf13fe2569248d13d362ba28696e6cc94f11
+webSource:
+  repository: https://github.com/jitsi/jitsi-meet
+  tag: stable/jitsi-meet_11509
+  commit: c5bf9948a5dab6f63d86508bfb93c1c4653060f2
+images:
+  web: ghcr.io/jitsi/web:stable-11509-1@sha256:3afa84799775efcffd497234a3e3a88dea7ad71508a9a0b34dd92156c29ab997
+  prosody: ghcr.io/jitsi/prosody:stable-11509-1@sha256:78a39b0c19dffd1d4d735b2ed51718120c605fd3154d38b710f9962977e74b97
+  jicofo: ghcr.io/jitsi/jicofo:stable-11509-1@sha256:e622573578f030dd5c1857a54e201b4626dfe09f740559e0b71a54271c45b09e
+  jvb: ghcr.io/jitsi/jvb:stable-11509-1@sha256:79c74d79b9cacdf52399492da792fe3ee2b736525db5d2b03625be6a3dc9e964

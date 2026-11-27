@@ -1,0 +1,12 @@
+# Chartaab theme
+
+The portal loads the published Chartaab export from Specimen before its component styles. The component styles map portal semantics to the exported colors, typography, spacing, borders, radii and motion. The official light and dark modes and the automatic system mode are in the same snapshot. The bundled Alexandria and Vazirmatn font files each include their SIL Open Font License in the portal's `public/fonts` directory.
+
+The snapshot's manifest records its source, version, ETag and SHA-256 checksum. A build validates the manifest and CSS without reaching Specimen.
+
+## Refresh a snapshot
+
+1. Provide the read-only maintainer credential through `SPECIMEN_API_KEY` or a private file via `SPECIMEN_API_KEY_FILE`.
+2. Run `pnpm design:sync`. It discovers the published Chartaab version, sends the current ETag when applicable, and validates the CSS. A changed export is written to an ignored staging directory.
+3. Review the CSS changes, published source version, and redistribution permission before copying the staged `tokens.css` and `manifest.json` together into `packages/specimen/snapshot/`.
+4. Run `pnpm design:validate`, the production build, and the portal browser checks. Review both explicit themes, automatic mode, contrast, and Persian layout before committing the snapshot.

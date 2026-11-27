@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/dist
+.env
+.env.*
+**/test-results
+Alexandria
+.specimen-staging
+
+.specimen-staging-*
