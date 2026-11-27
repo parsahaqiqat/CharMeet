@@ -18,7 +18,10 @@ import { origin, parse } from './input'
 import { getWorkspacePolicy, updateWorkspacePolicy } from './policy'
 import { changeMeeting, changeMember, createMeeting, findDirectory, joinContext, listMeetings, meetingDetail, startMeeting, updateMeeting } from './meetings'
 
-const code = z.strictObject({ code: z.string().trim().min(6).max(16) })
+const code = z.strictObject({
+  code: z.string().trim().min(6).max(16).transform(value =>
+    value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) & 0xf))),
+})
 const change = z.strictObject({ current: loginInput.shape.password, password })
 const reset = z.strictObject({ password })
 const update = meetingInput.extend({ version: z.number().int().positive() })
@@ -253,7 +256,6 @@ await checkDatabase()
 const app = await NestFactory.create<NestFastifyApplication>(App, new FastifyAdapter({
   bodyLimit: 64 * 1024,
   requestTimeout: 10000,
-  disableRequestLogging: true,
   genReqId: () => crypto.randomUUID(),
 }), { logger: ['error', 'warn'] })
 await app.register(fastifyCookie)
@@ -276,27 +278,41 @@ await app.register(fastifyRateLimit, {
     return sensitive(request) ? `auth:${request.routeOptions.url}:${ip}` : `api:${ip}`
   },
 })
+function transportError(statusCode: unknown) {
+  const status = typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500 ? statusCode : 500
+  return {
+    status,
+    code: status === 429 ? 'RATE_LIMITED' : status >= 500 ? 'SERVER_ERROR' : 'INVALID_REQUEST',
+    message: status === 429 ? 'Too many requests. Try again shortly.' : 'The request could not be completed.',
+  }
+}
+
 app.useGlobalFilters({
   catch(error: unknown, host: import('@nestjs/common').ArgumentsHost) {
     const http = host.switchToHttp()
     const request = http.getRequest<FastifyRequest>()
     const reply = http.getResponse<FastifyReply>()
-    const status = error instanceof HttpException ? error.getStatus() : 500
-    const response = error instanceof HttpException ? error.getResponse() : {}
-    const body = typeof response === 'object' ? response as { code?: string; message?: string } : { message: response }
+    const exception = error instanceof HttpException ? error : null
+    const response = exception?.getResponse()
+    if (!exception || !response || typeof response === 'string') {
+      const statusCode = exception ? exception.getStatus()
+        : error && typeof error === 'object' && 'statusCode' in error ? error.statusCode : undefined
+      const { status, code, message } = transportError(statusCode)
+      if (status >= 500) console.error(JSON.stringify({ requestId: request.id, event: 'api.error', status }))
+      reply.code(status).send({ code, message, requestId: request.id })
+      return
+    }
+    const status = exception.getStatus()
+    const body = response as { code?: string; message?: string }
     if (status >= 500 && !body.code) console.error(JSON.stringify({ requestId: request.id, event: 'api.error', status }))
     reply.code(status).send({
       code: body.code ?? (status >= 500 ? 'SERVER_ERROR' : 'REQUEST_REJECTED'),
-      message: status >= 500 && !body.code ? 'An unexpected error occurred.' : body.message ?? 'The request could not be completed.',
+      message: status >= 500 && !body.code ? 'An unexpected error occurred.'
+        : status === 404 && body.message?.startsWith('Cannot ') ? 'Not Found'
+        : body.message ?? 'The request could not be completed.',
       requestId: request.id,
     })
   },
-})
-adapter.setErrorHandler((error, request, reply) => {
-  const errorCode = error && typeof error === 'object' && 'statusCode' in error ? error.statusCode : undefined
-  const status = typeof errorCode === 'number' && errorCode >= 400 && errorCode < 500 ? errorCode : 500
-  const code = status === 429 ? 'RATE_LIMITED' : status >= 500 ? 'SERVER_ERROR' : 'INVALID_REQUEST'
-  reply.code(status).send({ code, message: status === 429 ? 'Too many requests. Try again shortly.' : 'The request could not be completed.', requestId: request.id })
 })
 app.enableShutdownHooks()
 adapter.addHook('onClose', async () => db.end())

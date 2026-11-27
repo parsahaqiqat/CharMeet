@@ -44,7 +44,7 @@ export function Login({ account, onAccount }: { account: Account | null; onAccou
               </>}
             {action.error && <Notice error>{action.error}</Notice>}
             <button className="button primary" disabled={action.busy}>{t(mfa ? 'Verify and sign in' : 'Sign in')}<ArrowRight size={18} className="directional"/></button>
-            {mfa ? <button className="button quiet" type="button" onClick={() => setMfa(false)}>{t('Back to sign in')}</button> :
+            {mfa ? <button className="button quiet" type="button" onClick={() => { action.clearError(); setMfa(false) }}>{t('Back to sign in')}</button> :
               <p className="fine muted">{t('Contact your workspace administrator if you need an account or password reset.')}</p>}
           </form>}
       </section>
@@ -112,16 +112,22 @@ function MfaForm({ complete }: { complete: ChangeAccount }) {
     <ul className="recovery" dir="ltr">{confirmed.recoveryCodes.map(code => <li key={code}><code>{code}</code></li>)}</ul>
     <button className="button primary" onClick={() => complete(confirmed.account)}>{t('Continue to workspace')}</button>
   </div>
+  function startSetup() {
+    void action.run(async () => {
+      const result = await api<{ secret: string }>('/auth/mfa/setup', 'POST')
+      setSetupKey(result.secret)
+    })
+  }
   return <div className="stack">
     {setupKey ? <form className="stack" onSubmit={submit}>
       <p>{t('Enter this key manually in your authenticator.')}</p>
       <input value={setupKey} readOnly dir="ltr" aria-label={t('Authenticator setup key')} autoComplete="off"/>
-      <label>{t('Verification code')}<input name="code" autoComplete="one-time-code" inputMode="numeric" required minLength={6} maxLength={6}/></label>
-      <button className="button primary" disabled={action.busy}>{t('Confirm setup')}</button>
-    </form> : <button className="button primary" disabled={action.busy} onClick={() => void action.run(async () => {
-      const result = await api<{ secret: string }>('/auth/mfa/setup', 'POST')
-      setSetupKey(result.secret)
-    })}><ShieldCheck size={19}/>{t('Generate setup key')}</button>}
+      <label>{t('Verification code')}<input key={setupKey} name="code" autoComplete="one-time-code" inputMode="numeric" required minLength={6} maxLength={6}/></label>
+      <div className="actions">
+        <button className="button primary" disabled={action.busy}>{t('Confirm setup')}</button>
+        <button type="button" className="button quiet" disabled={action.busy} onClick={startSetup}>{t('Start setup again')}</button>
+      </div>
+    </form> : <button className="button primary" disabled={action.busy} onClick={startSetup}><ShieldCheck size={19}/>{t('Generate setup key')}</button>}
     {action.error && <Notice error>{action.error}</Notice>}
   </div>
 }
@@ -192,7 +198,7 @@ export function Settings({ account, onAccount }: { account: Account; onAccount: 
       {!sessions.data && !sessions.error && <Loading/>}
       {sessions.data?.sessions.map(session => <div className="account-row" key={session.id}>
         <span>{t(session.current ? 'Current session' : 'Session')}</span>
-        <time className="muted" dateTime={session.createdAt}>{new Date(session.createdAt).toLocaleString(language)}</time>
+        <time className="muted" dateTime={session.createdAt}>{new Date(session.createdAt).toLocaleString(language, { calendar: 'gregory' })}</time>
         <button className="button secondary" disabled={action.busy} onClick={() => void action.run(async () => {
           await api(`/auth/sessions/${session.id}`, 'DELETE')
           if (session.current) location.replace('/login')
@@ -223,6 +229,10 @@ const auditLabel: Record<string, string> = {
   'meeting.update': 'Meeting updated',
   'meeting.cancel': 'Meeting canceled',
   'meeting.rotate-link': 'Meeting link rotated',
+  'meeting.invitee-set': 'Meeting invitation added',
+  'meeting.invitee-remove': 'Meeting invitation removed',
+  'meeting.cohost-set': 'Meeting co-host assigned',
+  'meeting.cohost-remove': 'Meeting co-host removed',
 }
 
 export function Admin({ account }: { account: Account }) {
@@ -316,8 +326,8 @@ export function Admin({ account }: { account: Account }) {
         <h2>{t('Audit activity')}</h2>
         {audit.error && <Notice error>{audit.error}</Notice>}
         {audit.data?.events.slice(0, 10).map(event => <div className="account-row" key={event.id}>
-          <span>{t(auditLabel[event.action] ?? event.action)}</span>
-          <time className="muted" dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString(language)}</time>
+          <span>{t(auditLabel[event.action] ?? 'Workspace activity')}</span>
+          <time className="muted" dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString(language, { calendar: 'gregory' })}</time>
         </div>)}
       </section>
     </div>

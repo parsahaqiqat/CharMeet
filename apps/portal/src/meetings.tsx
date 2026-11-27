@@ -278,7 +278,11 @@ export function MeetingDetail({ id, edit }: { id: string; edit: boolean }) {
           {meeting.status !== 'canceled' && <>
             <a className="button primary" href={path}>{t('Open meeting page')}</a>
             <button className="button secondary" disabled={action.busy} onClick={() => void action.run(async () => {
-              await navigator.clipboard.writeText(shareLink)
+              try {
+                await navigator.clipboard.writeText(shareLink)
+              } catch {
+                throw new Error('The link could not be copied. Select and copy it manually.')
+              }
               setCopied(true)
             })}><Link size={17}/>{t(copied ? 'Link copied' : 'Copy link')}</button>
           </>}

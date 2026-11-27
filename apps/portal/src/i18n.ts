@@ -1,4 +1,46 @@
 const persian: Record<string, string> = {
+  'Check the information you entered and try again.': 'اطلاعات واردشده را بررسی کنید و دوباره تلاش کنید.',
+  'The request could not be completed.': 'انجام درخواست ممکن نبود.',
+  'An unexpected error occurred.': 'خطای غیرمنتظره‌ای رخ داد.',
+  'CharMeet could not connect. Check your connection and try again.': 'چارمیت نتوانست متصل شود. اتصال خود را بررسی کنید و دوباره تلاش کنید.',
+  'CharMeet is temporarily unavailable. Try again shortly.': 'چارمیت موقتاً در دسترس نیست. کمی بعد دوباره تلاش کنید.',
+  'This request must originate from CharMeet.': 'این درخواست باید از خود چارمیت ارسال شود.',
+  'Not Found': 'مورد درخواستی پیدا نشد.',
+  'The authenticator setup expired.': 'مهلت راه‌اندازی برنامهٔ احراز هویت به پایان رسیده است.',
+  'The authenticator code is invalid or setup expired.': 'کد برنامهٔ احراز هویت معتبر نیست یا مهلت راه‌اندازی به پایان رسیده است.',
+  'The verification code was not accepted.': 'کد تأیید پذیرفته نشد.',
+  'Start setup again': 'شروع دوبارهٔ راه‌اندازی',
+  'That username or email is already in use.': 'این نام کاربری یا ایمیل قبلاً استفاده شده است.',
+  'Keep at least one active administrator.': 'حداقل یک حساب مدیر باید فعال بماند.',
+  'Workspace settings changed. Reload them before saving.': 'تنظیمات فضای کاری تغییر کرده است. پیش از ذخیره، صفحه را دوباره بارگیری کنید.',
+  'This meeting changed. Reload it before saving.': 'این جلسه تغییر کرده است. پیش از ذخیره، صفحه را دوباره بارگیری کنید.',
+  'Only scheduled or unstarted meetings can be changed.': 'فقط جلسه‌هایی را می‌توان تغییر داد که هنوز شروع نشده‌اند.',
+  'Choose active workspace members.': 'اعضای فعال فضای کاری را انتخاب کنید.',
+  'Scheduled meetings need an end time after their start time.': 'زمان پایان جلسه باید بعد از زمان شروع آن باشد.',
+  'This meeting has reached its member limit.': 'تعداد اعضای این جلسه به حداکثر رسیده است.',
+  'This meeting cannot start.': 'این جلسه اکنون نمی‌تواند شروع شود.',
+  'This meeting has no schedule.': 'زمانی برای این جلسه تعیین نشده است.',
+  'Choose a less predictable password': 'گذرواژه‌ای انتخاب کنید که حدس زدن آن دشوارتر باشد.',
+  'Enter a valid IANA time zone': 'یک منطقهٔ زمانی معتبر IANA وارد کنید.',
+  'Enter a valid email address.': 'یک نشانی ایمیل معتبر وارد کنید.',
+  'The link could not be copied. Select and copy it manually.': 'کپی پیوند ممکن نبود. پیوند را انتخاب و دستی کپی کنید.',
+  'Administrator created': 'حساب مدیر ایجاد شد',
+  'Account created': 'حساب ایجاد شد',
+  'Account enabled': 'حساب فعال شد',
+  'Account disabled': 'حساب غیرفعال شد',
+  'Password reset': 'گذرواژه بازنشانی شد',
+  'Password updated': 'گذرواژه به‌روزرسانی شد',
+  'Recovery code used': 'کد بازیابی استفاده شد',
+  'Administrator sessions revoked': 'نشست‌های مدیر لغو شدند',
+  'Meeting created': 'جلسه ایجاد شد',
+  'Meeting updated': 'جلسه به‌روزرسانی شد',
+  'Meeting canceled': 'جلسه لغو شد',
+  'Meeting link rotated': 'پیوند جلسه تعویض شد',
+  'Meeting invitation added': 'دعوت جلسه اضافه شد',
+  'Meeting invitation removed': 'دعوت جلسه حذف شد',
+  'Meeting co-host assigned': 'میزبان همکار تعیین شد',
+  'Meeting co-host removed': 'میزبان همکار حذف شد',
+  'Workspace activity': 'فعالیت فضای کاری',
   'Accounts': 'حساب‌ها', 'Search accounts': 'جست‌وجوی حساب‌ها', 'Search': 'جست‌وجو',
   'No matching accounts.': 'حسابی پیدا نشد.', 'Disabled': 'غیرفعال',
   'Confirm new password': 'تأیید گذرواژهٔ جدید', 'Confirm temporary password': 'تأیید گذرواژهٔ موقت',
@@ -79,4 +121,8 @@ const persian: Record<string, string> = {
 
 export type Language = 'en' | 'fa'
 export type Theme = 'system' | 'light' | 'dark'
-export function translate(language: Language, label: string) { return language === 'fa' ? persian[label] ?? label : label }
+export function translate(language: Language, label: string) { return language === 'fa' && Object.hasOwn(persian, label) ? persian[label]! : label }
+
+export function validationMessage(message: string) {
+  return Object.hasOwn(persian, message) ? message : 'Check the information you entered and try again.'
+}

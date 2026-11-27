@@ -8,7 +8,7 @@ export const displayName = z.string().trim().min(1).max(80).regex(/^[^\u0000-\u0
 export const password = z.string().min(14).max(128).refine(value => !/^(password|qwerty|admin|letmein|1234567890)/i.test(value), 'Choose a less predictable password')
 export const loginInput = z.strictObject({ username, password: z.string().min(1).max(128) })
 export const userInput = z.strictObject({
-  username, displayName, email: z.email().trim().toLowerCase().max(254), password,
+  username, displayName, email: z.email('Enter a valid email address.').trim().toLowerCase().max(254), password,
   role: z.enum(['admin', 'member']).default('member'),
 })
 export const timeZone = z.string().min(1).max(80).refine(value => {

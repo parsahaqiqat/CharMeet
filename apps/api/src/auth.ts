@@ -152,22 +152,26 @@ export async function login(value: { username: string; password: string }, reply
   return { account: loginResult.account }
 }
 
+function invalidVerification() {
+  return new UnauthorizedException({ code: 'INVALID_VERIFICATION_CODE', message: 'The verification code was not accepted.' })
+}
+
 export async function finishLogin(request: FastifyRequest, reply: FastifyReply, code: string) {
   const challenge = cookie(request, 'challenge')
-  if (!challenge) throw invalidLogin()
+  if (!challenge) throw invalidVerification()
   const result = await transaction(async connection => {
     const challengeHash = digest(challenge)
     const user = (await connection.query<User>(`
       SELECT u.* FROM mfa_challenges c JOIN users u ON u.id=c.user_id
       WHERE c.token_hash=$1 AND c.expires_at>now() AND c.policy_version=u.policy_version AND u.status='active' FOR UPDATE OF u`, [challengeHash])).rows[0]
-    if (!user?.mfa_secret || temporaryPasswordExpired(user)) throw invalidLogin()
+    if (!user?.mfa_secret || temporaryPasswordExpired(user)) throw invalidVerification()
     const consumed = await connection.query('DELETE FROM mfa_challenges WHERE token_hash=$1 AND expires_at>now()', [challengeHash])
-    if (consumed.rowCount !== 1) throw invalidLogin()
+    if (consumed.rowCount !== 1) throw invalidVerification()
     const step = timestep(decryption(user.mfa_secret), code, user.mfa_last_step)
     if (step !== null) await connection.query('UPDATE users SET mfa_last_step=$2 WHERE id=$1', [user.id, step])
     else {
       const recovery = await connection.query('UPDATE recovery_codes SET used_at=now() WHERE user_id=$1 AND code_hash=$2 AND used_at IS NULL', [user.id, digest(code.toUpperCase())])
-      if (recovery.rowCount !== 1) throw invalidLogin()
+      if (recovery.rowCount !== 1) throw invalidVerification()
       await audit(connection, user.id, 'account.recovery-code', user.id)
     }
     return { account: toAccount(user), token: await createSession(connection, user, true) }

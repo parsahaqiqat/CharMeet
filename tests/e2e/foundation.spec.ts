@@ -1,11 +1,8 @@
 import { randomBytes } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
 import { expect, test, type Page } from '@playwright/test'
 import { Secret, TOTP } from 'otpauth'
+import { adminCommand, csrf, origin, prepareWorkspace } from './workspace'
 
-const origin = process.env.CHARMEET_TEST_ORIGIN ?? 'http://localhost:8787'
-const csrf = { Origin: origin, 'X-CharMeet-CSRF': '1' }
-const project = process.env.CHARMEET_TEST_PROJECT ?? 'charmeet-verification'
 const tag = randomBytes(4).toString('hex')
 const admin = `testadmin-${tag}`
 const adminPassword = randomBytes(24).toString('base64url')
@@ -19,13 +16,6 @@ const peerAdmin = `peeradmin-${tag}`
 const peerTemporary = randomBytes(24).toString('base64url')
 const peerReset = randomBytes(24).toString('base64url')
 const nextAdminPassword = randomBytes(24).toString('base64url')
-
-function assertTestTarget() {
-  const target = new URL(origin)
-  if (project !== 'charmeet-verification' || !['localhost', '127.0.0.1', '[::1]'].includes(target.hostname)) {
-    throw new Error('Run against the local charmeet-verification Compose project.')
-  }
-}
 
 async function signIn(page: Page, name: string, password: string) {
   await page.goto('/login')
@@ -59,11 +49,7 @@ async function resetFromAdmin(page: Page, username: string, password: string) {
   await resetForm.getByRole('button', { name: 'Save temporary password' }).click()
 }
 
-test.beforeAll(() => {
-  assertTestTarget()
-  const remote = 'umask 077; f=$(mktemp); trap \'rm -f "$f"\' EXIT; cat > "$f"; charmeet admin create --username "$1" --email "$2" --password-file "$f"'
-  execFileSync('docker', ['compose', '-p', project, 'exec', '-T', 'api', 'sh', '-c', remote, 'sh', admin, `${admin}@example.org`], { input: adminPassword })
-})
+test.beforeAll(() => prepareWorkspace(admin, adminPassword))
 
 test('portal, authorization, account lifecycle and upstream-disabled media', async ({ page, browser, request }) => {
   await page.emulateMedia({ colorScheme: 'light' })
@@ -283,7 +269,7 @@ test('portal, authorization, account lifecycle and upstream-disabled media', asy
   await expect(page.getByRole('heading', { name: 'Change password' })).toBeVisible()
   await fillPasswordChange(page, adminReset, nextAdminPassword)
   await expect(page.getByRole('heading', { name: 'Meeting overview' })).toBeVisible()
-  execFileSync('docker', ['compose', '-p', project, 'exec', '-T', 'api', 'charmeet', 'admin', 'recover-mfa', '--username', admin, '--confirm', admin])
+  adminCommand('recover-mfa', '--username', admin, '--confirm', admin)
   expect((await page.request.get('/api/v1/admin/users')).status()).toBe(401)
   await signIn(page, admin, nextAdminPassword)
   await expect(page.getByRole('heading', { name: 'Set up two-factor authentication' })).toBeVisible()
