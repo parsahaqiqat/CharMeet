@@ -10,10 +10,10 @@
 | Version | 1.0 — 27 November 2026 |
 | Product | Open-source, self-hosted video conferencing and meeting management |
 | Delivery | Docker Compose, web application, administrator CLI, REST API |
-| Conferencing foundation | Self-hosted Jitsi Meet, Prosody, Jicofo, Jitsi Videobridge |
+| Conferencing foundation | Self-hosted conference web client, signaling, coordinator, and media bridge |
 | Status | Engineering specification; not implemented, deployed or integration-tested |
 
-> This document is the implementation contract for developers and coding agents. MUST denotes a mandatory release requirement. Configuration and code snippets are blueprints unless specifically described as upstream behavior. The product and repository names are proposals, not verified trademarks or available namespaces. No private API credential is included. All CharMeet features are proposed unless explicitly attributed to Jitsi.
+> This document is the implementation contract for developers and coding agents. MUST denotes a mandatory release requirement. Configuration and code snippets are blueprints unless specifically described as upstream behavior. The product and repository names are proposals, not verified trademarks or available namespaces. No private API credential is included. All CharMeet features are proposed unless explicitly attributed to an upstream dependency.
 
 ## Contents
 
@@ -21,7 +21,7 @@
 2. Users, permissions and admission policy
 3. Complete feature catalogue
 4. User journeys and meeting lifecycle
-5. Authorization and Jitsi integration (critical)
+5. Authorization and conferencing integration (critical)
 6. Architecture and technology choices
 7. Repository and module boundaries
 8. Data model and invariants
@@ -42,7 +42,7 @@
 
 ## 1. Product vision and release scope
 
-CharMeet is a private, self-hosted alternative to public meeting-link services. It combines Jitsi's media and signaling stack with Chartaab's account, access, scheduling, administration and visual design. The primary audience is small-to-medium companies, engineering teams, educational organizations and organizations requiring control over meeting infrastructure. Larger deployments can expand the media tier independently.
+CharMeet is a private, self-hosted alternative to public meeting-link services. It combines a self-hosted media and signaling stack with Chartaab's account, access, scheduling, administration and visual design. The primary audience is small-to-medium companies, engineering teams, educational organizations and organizations requiring control over meeting infrastructure. Larger deployments can expand the media tier independently.
 
 ### 1.1 Product principles
 
@@ -51,9 +51,9 @@ CharMeet is a private, self-hosted alternative to public meeting-link services. 
 - **Identity-based invitation:** invited, logged-in people may enter an active meeting directly. A logged-in person without an invitation and an anonymous visitor with the link must request admission. A forwarded link is not an invitation credential.
 - **Host authority:** the meeting owner and explicitly delegated co-hosts admit or reject waiting participants. Installation administrators do not gain meeting ownership or admission authority merely by being administrators.
 - **Frictionless participation:** web-first, no install or account requirement for allowed external guests, camera/microphone checks before entry, clear waiting states and one-click meeting creation.
-- **Self-hosted by default:** no mandatory cloud account, external database, hosted Jitsi service, external identity provider, telemetry collector or private design API at runtime. All core services are managed by Docker Compose.
+- **Self-hosted by default:** no mandatory cloud account, external database, hosted conferencing service, external identity provider, telemetry collector or private design API at runtime. All core services are managed by Docker Compose.
 - **One-command service startup:** after documented DNS/network prerequisites and the nonsecret `.env` configuration, `docker compose up --build -d` builds and initializes the complete stack. Creating the first administrator is an intentional subsequent CLI operation.
-- **Use upstream conferencing code:** do not rebuild codecs, RTP, congestion control, DTLS-SRTP, ICE or SFU protocols. Maintain a small, documented Jitsi UI patchset and a reviewed server-side admission extension.
+- **Use upstream conferencing code:** do not rebuild codecs, RTP, congestion control, DTLS-SRTP, ICE or SFU protocols. Maintain a small, documented conference UI patchset and a reviewed server-side admission extension.
 - **Design:** reuse Chartaab's Specimen tokens as in PageSplice, PostCairn and CharWeave. Include accessible light/dark themes, Persian RTL support and sensible low-bandwidth states.
 
 ### 1.2 Scope priorities
@@ -66,7 +66,7 @@ P0 means first production release; P1 means near-term optional expansion; P2 mea
 | P1 | Teams and group invitations (snapshotted membership), recurrence with calendar updates, optional SMTP reminders and integrations, attendance reports with retention controls, optional OIDC, optional scoped API tokens/webhooks, advanced room controls, PWA improvements |
 | P2 | Opt-in recordings using Jibri, transcription where explicitly configured, breakout-room support after policy integration tests, whiteboard, multi-bridge/multi-region deployment, native mobile client, external calendaring, advanced organization SSO |
 
-Initial release is browser-based. P0 is not a clone of Zoom, Teams, or every Jitsi feature. Disable unsupported recording, livestream, dial-in, public Jitsi homepage room creation, breakout rooms and third-party integrations until their server-side authorization paths are tested. No assumption that stock Jitsi mobile clients can implement the custom join flow.
+Initial release is browser-based. Disable unsupported recording, livestream, dial-in, public room creation from the media homepage, breakout rooms and third-party integrations until their server-side authorization paths are tested. No assumption that stock upstream mobile clients can implement the custom join flow.
 
 ## 2. Users, permissions and admission policy
 
@@ -130,7 +130,7 @@ The default is **logged in AND explicitly invited** for direct access, never `lo
 | Waiting room | Await host, request admission, waiting status, host approve/reject individual, queue count, reconnect, clear denial message | P0 |
 | Conference | Audio/video, tile/speaker view, screen share, participant list, mute self, camera off, chat, hand raise, captions only if supported/configured, keyboard shortcuts, full screen | P0 (caption service P2) |
 | Moderation | Admit/reject, mute participants if supported, remove/ban, restrict screen share/chat where server-enforceable, end for all, transfer/delegate host according to role | P0 baseline; advanced controls P1 |
-| Reliability | Reconnect, connection-quality status, device errors, browser unsupported notice, bandwidth adaptation using Jitsi, no silent fallback to external service | P0 |
+| Reliability | Reconnect, connection-quality status, device errors, browser unsupported notice, media bandwidth adaptation, no silent fallback to external service | P0 |
 | User preferences | Language, time zone, theme, preferred device settings (device-local), accessibility | P0 |
 | Administration | User search/pagination, status, roles, policy defaults, security settings, health, audit, active meeting metadata, emergency termination with reason | P0 |
 | Calendar | Download `.ics`, optional notification delivery, recurrence/series exceptions, cancellation updates | P0 download; P1 mail and recurrence |
@@ -152,7 +152,7 @@ For every feature, distinguish backend capability from frontend button availabil
 
 ### 4.2 Instant meeting
 
-Member clicks **New meeting**, chooses optional title, guests policy and invited members. API authorizes creation, inserts a meeting + occurrence + owner role in one transaction, allocates an opaque link and internal room name. Creation does not open a media room. Clicking **Start meeting** performs prejoin, requests a host start grant, and activates the occurrence only when server-side Jitsi admission module confirms the authorized host has entered and locked admission policy. UI copies the application meeting URL, not the raw Jitsi conference address or JWT. Invited logged-in colleagues bypass the lobby when ready; all others wait for explicit approval.
+Member clicks **New meeting**, chooses optional title, guests policy and invited members. API authorizes creation, inserts a meeting + occurrence + owner role in one transaction, allocates an opaque link and internal room name. Creation does not open a media room. Clicking **Start meeting** performs prejoin, requests a host start grant, and activates the occurrence only when server-side admission module confirms the authorized host has entered and locked admission policy. UI copies the application meeting URL, not the raw conference address or JWT. Invited logged-in colleagues bypass the lobby when ready; all others wait for explicit approval.
 
 ### 4.3 Schedule and invite
 
@@ -164,7 +164,7 @@ Open `/m/<public-slug>`. If signed in and invited, display prejoin. Once host ac
 
 ### 4.5 Guest or uninvited member
 
-Open meeting URL, sign in optionally; otherwise enter display name, accept organization notice, grant devices only on action. Request entry; UI shows waiting-for-host or waiting-for-approval. Server binds guest to random session identity; creates waiting request and restricted credential. The Jitsi lobby is the only allowed signaling destination until admission; no main-room media/chat/roster access. Host sees verified account indicator for logged-in users and unverified label for guests, then approves or rejects. On approval, server policy and Prosody grant access to the exact waiting participant. Rejection displays reason category, not internal policy details; no automatic re-request loop. Close tab cancels waiting presence after timeout.
+Open meeting URL, sign in optionally; otherwise enter display name, accept organization notice, grant devices only on action. Request entry; UI shows waiting-for-host or waiting-for-approval. Server binds guest to random session identity; creates waiting request and restricted credential. The signaling lobby is the only allowed signaling destination until admission; no main-room media/chat/roster access. Host sees verified account indicator for logged-in users and unverified label for guests, then approves or rejects. On approval, server policy and Prosody grant access to the exact waiting participant. Rejection displays reason category, not internal policy details; no automatic re-request loop. Close tab cancels waiting presence after timeout.
 
 ### 4.6 Meeting lifecycle
 
@@ -189,32 +189,32 @@ stateDiagram-v2
 
 For active host loss: keep admitted participants during configurable grace (e.g., 5 minutes), allow co-host to moderate; no ordinary participant promotion. Pending requests remain blocked without a host. If nobody authorized returns and policy requires host presence, end meeting after grace; notify participants. Distinguish temporary transport disconnect from definitive host removal. `STARTING` is leased and idempotent; racing start calls cannot create duplicate rooms. `ENDING` immediately blocks new grants and reconciliation ensures room destruction. `ENDED` cannot reopen in P0; create a new occurrence. Use a bounded maximum meeting duration, clock synchronization and worker recovery.
 
-## 5. Authorization and Jitsi integration (critical)
+## 5. Authorization and conferencing integration (critical)
 
 ### 5.1 Why stock authentication is insufficient
 
-Jitsi supports token authentication, guest access and lobby mechanisms. Its IFrame API exposes events and commands for conference UI integration [R1–R7]. Those primitives do not implement CharMeet's business semantics: active-account invitation AND membership, unique room creation, explicit per-meeting host role, revocation, schedule windows and admission of anonymous guests. Browser settings (`configOverwrite`, toolbar filters, URL fragments) and client-side lobby commands are not security boundaries. Standard secure-domain auth is documented as deprecated upstream; use JWT-based authentication on a pinned release, and add the required server-side policy integration.
+The upstream platform supports token authentication, guest access and lobby mechanisms. Its IFrame API exposes events and commands for conference UI integration [R1–R7]. Those primitives do not implement CharMeet's business semantics: active-account invitation AND membership, unique room creation, explicit per-meeting host role, revocation, schedule windows and admission of anonymous guests. Browser settings (`configOverwrite`, toolbar filters, URL fragments) and client-side lobby commands are not security boundaries. Standard secure-domain auth is documented as deprecated upstream; use JWT-based authentication on a pinned release, and add the required server-side policy integration.
 
 ### 5.2 Conferencing stack and UI strategy
 
-P0: maintain an application portal (React/TypeScript) and a narrowly branded, pinned Jitsi Meet frontend (React/Redux upstream). Load the self-hosted IFrame API from the media origin, mount only after policy decision and prejoin. Apply a minimal theme/layout patchset to Jitsi for Chartaab visual consistency and remove unsupported features. Keep Jitsi's media lifecycle, accessibility/device handling and transport logic upstream. Use separate app and media origins, e.g. `meet.example.org` and `rtc.meet.example.org`; media origin is public for signaling/assets, but direct access cannot bypass authorization. A deeper redesign can later use a maintained fork; avoid a full lib-jitsi-meet rewrite initially because it shifts device handling, accessibility, moderation, reconnect, browser/mobile quirks and quality adaptation into CharMeet.
+P0: maintain an application portal (React/TypeScript) and a narrowly branded, pinned conference frontend (React/Redux upstream). Load the self-hosted IFrame API from the media origin, mount only after policy decision and prejoin. Apply a minimal theme/layout patchset to the conference client for Chartaab visual consistency and remove unsupported features. Keep the media lifecycle, accessibility/device handling and transport logic upstream. Use separate app and media origins, e.g. `meet.example.org` and `rtc.meet.example.org`; media origin is public for signaling/assets, but direct access cannot bypass authorization. A deeper redesign can later use a maintained fork; avoid a full media client library rewrite initially because it shifts device handling, accessibility, moderation, reconnect, browser/mobile quirks and quality adaptation into CharMeet.
 
 ### 5.3 Trust boundaries and token types
 
 1. Application session: opaque random session identifier in Secure HttpOnly SameSite cookie, stored hashed in PostgreSQL, verified by API. Guest has a separate bounded guest-session cookie; it is not a registered login.
 2. Join grant: backend-only record with random `jti`, internal room ID, principal ID, occurrence ID, session binding, allowed role, join mode, policy version, expiry and revocation status. Browser cannot write any of these fields.
-3. Jitsi JWT: short-lived (initial target 60–120s for establishing connection), signed with dedicated server-side Jitsi key; exact room claim, issuer, audience, subject and timestamps validated by pinned Prosody token module and CharMeet gate. Never use wildcard room claims. Token expiry limits new authentication, not necessarily existing XMPP sessions; enforce live revocation independently. A new JWT is required for reconnect when expired; do not repeatedly tear down healthy media connections solely because initial JWT expired.
+3. Conference JWT: short-lived (initial target 60–120s for establishing connection), signed with dedicated server-side conferencing key; exact room claim, issuer, audience, subject and timestamps validated by pinned Prosody token module and CharMeet gate. Never use wildcard room claims. Token expiry limits new authentication, not necessarily existing XMPP sessions; enforce live revocation independently. A new JWT is required for reconnect when expired; do not repeatedly tear down healthy media connections solely because initial JWT expired.
 4. Internal service authentication: distinct secrets for Prosody policy requests/events, Jicofo, JVB, DB, TURN and workers. Browser credentials cannot call internal endpoints. Internal services require network restrictions plus authenticated transport/message verification. Secret rotation and service reconfiguration are coordinated, not automatic on every restart.
 
-**Design decision:** require an API-issued, restricted Jitsi token even for visitors who are anonymous at the CharMeet application level. In the Jitsi deployment, reject missing/invalid tokens for browser sessions. Do not enable an anonymous XMPP fallback as a parallel path. Exact guest-domain and lobby-module configuration must be validated against chosen Jitsi release; application guests are represented as restricted token-authenticated identities with no host authority. If upstream behavior cannot enforce that distinction, the custom Prosody extension must implement it before launch. Do not fall back to admitting all token holders.
+**Design decision:** require an API-issued, restricted conferencing token even for visitors who are anonymous at the CharMeet application level. In the media deployment, reject missing/invalid tokens for browser sessions. Do not enable an anonymous XMPP fallback as a parallel path. Exact guest-domain and lobby-module configuration must be validated against chosen upstream release; application guests are represented as restricted token-authenticated identities with no host authority. If upstream behavior cannot enforce that distinction, the custom Prosody extension must implement it before launch. Do not fall back to admitting all token holders.
 
 Illustrative JWT claim shape (not an assertion that upstream recognizes custom fields):
 
 ```json
 {
   "iss": "charmeet",
-  "aud": "charmeet-jitsi",
-  "sub": "meet.jitsi",
+  "aud": "charmeet-media",
+  "sub": "meet.internal.example.org",
   "room": "occ-6f042134d2284b24ad4195f9dbbafc1b",
   "iat": 1795770000,
   "nbf": 1795770000,
@@ -231,7 +231,7 @@ Validate actual `iss`, `aud`, `sub`, claim nesting, token signature algorithm, r
 
 ### 5.4 Mandatory Prosody admission extension
 
-Implement and test `mod_charmeet_admission.lua` (name proposed) integrated with pinned Prosody/Jitsi token verification, room creation, membership/affiliation and lobby hooks. Do not claim hypothetical hook names exist. During the first spike, inspect the exact pinned plugin source, document hook order and failure behavior; integration-test all paths against actual XMPP/BOSH/WebSocket clients. Use Jitsi's existing lobby mechanics where possible rather than duplicating media negotiation.
+Implement and test `mod_charmeet_admission.lua` (name proposed) integrated with pinned signaling token verification, room creation, membership/affiliation and lobby hooks. Do not claim hypothetical hook names exist. During the first spike, inspect the exact pinned plugin source, document hook order and failure behavior; integration-test all paths against actual XMPP/BOSH/WebSocket clients. Use the upstream lobby mechanics where possible rather than duplicating media negotiation.
 
 The extension MUST:
 
@@ -277,11 +277,11 @@ Start handshake: grant issuance alone does not mark meeting `ACTIVE`. Prosody's 
 
 ### 5.6 Lobby control and concurrency
 
-Use one authoritative admission decision, not independent app and Jitsi lobbies that disagree. Proposed flow: host selects approve/reject in branded Jitsi UI or synchronized app panel; app calls `POST /meetings/{id}/lobby/{requestId}/decision` with explicit idempotency key. API transaction validates moderator currently authorized (and live host presence as policy requires), transitions request `PENDING -> APPROVING` or `REJECTING`, writes outbox; sends authenticated control to Prosody. Prosody checks current generation, exact session, room and decision and applies membership change, returns acknowledgment/event; API records `ADMITTED`/`REJECTED`. `APPROVING` can time out/reconcile; never show admitted before confirmation. Repeated approve returns same result; conflicting decisions return conflict. Revalidate account status and ban under transaction and on server-side join. If host UI uses native Jitsi admission commands, intercept and authorize them at server and synchronize equivalent decisions; no second independent bypass path. Only authoritative gate may grant membership. Protect from IDOR across meetings and host privilege races. Bulk admission may be added after individual semantics are proven.
+Use one authoritative admission decision, not independent app and signaling lobbies that disagree. Proposed flow: host selects approve/reject in the branded conference UI or synchronized app panel; app calls `POST /meetings/{id}/lobby/{requestId}/decision` with explicit idempotency key. API transaction validates moderator currently authorized (and live host presence as policy requires), transitions request `PENDING -> APPROVING` or `REJECTING`, writes outbox; sends authenticated control to Prosody. Prosody checks current generation, exact session, room and decision and applies membership change, returns acknowledgment/event; API records `ADMITTED`/`REJECTED`. `APPROVING` can time out/reconcile; never show admitted before confirmation. Repeated approve returns same result; conflicting decisions return conflict. Revalidate account status and ban under transaction and on server-side join. If host UI uses native conference admission commands, intercept and authorize them at server and synchronize equivalent decisions; no second independent bypass path. Only authoritative gate may grant membership. Protect from IDOR across meetings and host privilege races. Bulk admission may be added after individual semantics are proven.
 
 ### 5.7 Token transport and reconnect
 
-Use self-hosted `JitsiMeetExternalAPI` with room name and JWT obtained via authenticated POST. The stock iframe flow may put JWT into an iframe URL/query; inspect pinned implementation, prefer supported non-URL exchange if available, otherwise use short-lived exact-room grant, `Referrer-Policy: no-referrer`, strip query from all gateway/Jitsi logs and error reporting, no external scripts/resources, no token in copied share links, browser storage or analytics. The URL itself is a bearer risk until expiry; do not describe it as unconditionally safe. Application page must not expose app session cookies to media origin. Server-side grant state binds first use to a validated XMPP session; handle retries idempotently and reject concurrent unauthorized replay; a stolen unused bearer is still a risk. Test legitimate ICE restart/reconnect with new JWT. Use transport/session proof if supported and justified; don't claim browser cookie is cryptographically bound to XMPP by default.
+Use the self-hosted iframe SDK with room name and JWT obtained via authenticated POST. The stock iframe flow may put JWT into an iframe URL/query; inspect pinned implementation, prefer supported non-URL exchange if available, otherwise use short-lived exact-room grant, `Referrer-Policy: no-referrer`, strip query from all gateway and media service logs and error reporting, no external scripts/resources, no token in copied share links, browser storage or analytics. The URL itself is a bearer risk until expiry; do not describe it as unconditionally safe. Application page must not expose app session cookies to media origin. Server-side grant state binds first use to a validated XMPP session; handle retries idempotently and reject concurrent unauthorized replay; a stolen unused bearer is still a risk. Test legitimate ICE restart/reconnect with new JWT. Use transport/session proof if supported and justified; don't claim browser cookie is cryptographically bound to XMPP by default.
 
 ### 5.8 Security failure behavior
 
@@ -303,15 +303,15 @@ Protect control plane from media overload; specify bounded policy propagation ta
 ```mermaid
 flowchart TB
   B[Browser: portal and prejoin] -->|HTTPS| G[Caddy edge gateway]
-  I[Branded Jitsi iframe] -->|HTTPS / BOSH / WSS| G
+  I[CharMeet conference iframe] -->|HTTPS / BOSH / WSS| G
   G --> W[Static React portal]
   G --> A[NestJS Fastify API]
-  G --> J[Custom Jitsi web image]
+  G --> J[CharMeet conference web image]
   A --> D[(PostgreSQL)]
   A <-->|Authenticated control and events| P[Prosody + admission extension]
   J --> P
   P <-->|XMPP| F[Jicofo]
-  P <-->|XMPP| V[Jitsi Videobridge]
+  P <-->|XMPP| V[media bridge]
   F --> V
   I <-->|ICE / DTLS-SRTP media| V
   I <-->|Optional TURN relay| T[coturn]
@@ -321,30 +321,30 @@ flowchart TB
   K -. optional .-> M[SMTP / PostCairn]
 ```
 
-The browser and edge do not proxy RTP through NestJS. JVB is an SFU, not an MCU; it forwards selected media layers and does not ordinarily composite video [R8]. Jicofo coordinates conferences and bridge selection. Prosody supplies XMPP signaling and policy enforcement. PostgreSQL owns durable product metadata; Jitsi's transient room state is reconciled, not treated as business database. User, invitation and schedule data must not live only in XMPP rooms. Avoid unnecessary Redis, RabbitMQ, Kubernetes, Kafka or service mesh in P0. One modular API and one worker can share code and PostgreSQL durable jobs. Separate media tier is inherently necessary and scales differently from web CRUD.
+The browser and edge do not proxy RTP through NestJS. JVB is an SFU, not an MCU; it forwards selected media layers and does not ordinarily composite video [R8]. Jicofo coordinates conferences and bridge selection. Prosody supplies XMPP signaling and policy enforcement. PostgreSQL owns durable product metadata; transient conference room state is reconciled, not treated as business database. User, invitation and schedule data must not live only in XMPP rooms. Avoid unnecessary Redis, RabbitMQ, Kubernetes, Kafka or service mesh in P0. One modular API and one worker can share code and PostgreSQL durable jobs. Separate media tier is inherently necessary and scales differently from web CRUD.
 
 | Layer | Technology | Rationale |
 |---|---|---|
 | App frontend | React, TypeScript, Vite, Tailwind CSS or CSS modules with semantic token variables | Consistency with CharWeave; static build; accessible components |
-| Conference frontend | Pinned upstream Jitsi Meet React/Redux, customized via small documented patches; IFrame API | Keep tested media/device behavior; design integration and maintainable upgrades |
+| Conference frontend | Pinned upstream React/Redux conference client, customized via small documented patches; IFrame API | Keep tested media/device behavior; design integration and maintainable upgrades |
 | App backend | NestJS, Fastify adapter, Node LTS, TypeScript | Modular policy/service code, schema validation, OpenAPI, shared CLI |
 | DB | PostgreSQL, pinned supported major; SQL migrations (Drizzle or equivalent, choose once) | Strong consistency, constraints, audit, transactional outbox |
 | Jobs | PostgreSQL durable outbox/job table with `FOR UPDATE SKIP LOCKED`, leases | No additional queue dependency; small notification/reconciliation workload |
 | Signaling | Prosody + Lua admission extension | Enforce room membership where signaling is authorized |
-| Conferencing | Jicofo and Jitsi Videobridge, matching Jitsi release set | Reuse proven WebRTC SFU stack |
+| Conferencing | Jicofo and media bridge, matching upstream release set | Reuse proven WebRTC SFU stack |
 | Edge | Caddy | TLS certificates, static SPA, reverse proxy including WebSockets |
 | NAT traversal | coturn, bundled default service with documented firewall config | Support restricted networks when configured; temporary scoped relay credentials |
 | Recording (later) | Jibri, optional separate profile/host | Resource-intensive, consent and storage requirements |
-| Tests | Vitest/Jest, integration tests with PostgreSQL and real Jitsi, Playwright, XMPP adversarial harness | Verify actual policy, not just mock frontend behavior |
+| Tests | Vitest/Jest, integration tests with PostgreSQL and the pinned conferencing stack, Playwright, XMPP adversarial harness | Verify actual policy, not just mock frontend behavior |
 | Dev/release | pnpm workspace, lockfile, GitHub Actions, Docker BuildKit, SBOM, image signing | Repeatable source builds, pinned dependencies and release provenance |
 
-Pin exact versions after compatibility spike; don't combine arbitrary latest Jitsi components. Test a known stable upstream release (or matching commit/tag pair) of docker-jitsi-meet and Jitsi Meet, document base image and all patches. Choose Node, PostgreSQL and Caddy supported versions at release time, pin tags/digests in version manifest. Separate API schema from Jitsi upstream contracts. Provide upgrade ADR describing migration strategy and rollback.
+Pin exact versions after compatibility spike; don't combine arbitrary latest conferencing components. Test a known stable upstream release (or matching commit/tag pair) of the upstream images and conference client, document base image and all patches. Choose Node, PostgreSQL and Caddy supported versions at release time, pin tags/digests in version manifest. Separate API schema from upstream conferencing contracts. Provide upgrade ADR describing migration strategy and rollback.
 
 ### 6.2 IFrame and redesign trade-off
 
-Portal can load the media origin's `external_api.js`, verify trusted configured origin, use an exact room and JWT, set only supported UX configuration, and subscribe to documented events. The branded Jitsi web build should own conference-specific controls where feasible to avoid duplicating participant state across frame and portal. Validate postMessage source/origin; don't add wildcard message bridges. An iframe must allow camera, microphone, display capture and fullscreen for trusted media origin only, with browser-specific compatibility tests. No trust in frontend `participantRoleChanged` for backend permissions. The IFrame API reports UI and conference state; canonical authorization/attendance events originate in verified server components.
+Portal can load the media origin's `external_api.js`, verify trusted configured origin, use an exact room and JWT, set only supported UX configuration, and subscribe to documented events. The branded conference web build should own conference-specific controls where feasible to avoid duplicating participant state across frame and portal. Validate postMessage source/origin; don't add wildcard message bridges. An iframe must allow camera, microphone, display capture and fullscreen for trusted media origin only, with browser-specific compatibility tests. No trust in frontend `participantRoleChanged` for backend permissions. The IFrame API reports UI and conference state; canonical authorization/attendance events originate in verified server components.
 
-Use an adapter interface (`ConferenceClient`) around mount, leave, device and status events; keep portal independent from upstream Redux internals. Preserve Jitsi's licensing and notices. Maintain minimal patches for brand assets, semantic colors, typography, toolbar layout, custom lobby controls and suppression of unsupported options. Add visual regression and security tests on each upstream upgrade. Deeper custom controls or lib-jitsi-meet direct integration may be justified after measuring user feedback. Do not expose unrestricted Jitsi homepage or stock 'start meeting' links on media origin; do not assume hiding those links blocks direct requests.
+Use an adapter interface (`ConferenceClient`) around mount, leave, device and status events; keep portal independent from upstream Redux internals. Preserve upstream licensing and notices. Maintain minimal patches for brand assets, semantic colors, typography, toolbar layout, custom lobby controls and suppression of unsupported options. Add visual regression and security tests on each upstream upgrade. Deeper custom controls or direct integration with the media client library may be justified after measuring user feedback. Do not expose unrestricted media homepage or stock 'start meeting' links on media origin; do not assume hiding those links blocks direct requests.
 
 ## 7. Repository and module boundaries
 
@@ -367,12 +367,12 @@ charmeet/
     notifications/           # outbox, calendar and optional SMTP
     ui/                      # accessible shared Chartaab UI components
     specimen/                # sync, approved snapshots, theme mapping, tests
-  jitsi/
+  conferencing/
     upstream.lock            # release commit(s), image digest(s), checksums
     patches/web/             # design/lobby patches with explanations
     prosody/mod_charmeet_admission.lua
     prosody/tests/           # hook ordering and malicious client tests
-    config/                  # explicit generated Jitsi configs / templates
+    config/                  # explicit generated media service configs / templates
     Dockerfile.web           # builds matching branded upstream assets
     Dockerfile.prosody       # upstream + reviewed admission extension
   infra/
@@ -388,7 +388,7 @@ charmeet/
   .github/workflows/{ci,security,release,upgrade-test}.yaml
 ```
 
-Application domains: accounts/auth; roles and policy; meetings; scheduling/occurrences; invitations; lobby/moderation; grants and signaling bridge; notification and outbox; admin/operations; audit; settings. Own write rules within each module; a centralized policy service makes decisions across domains. API contracts shared with frontend, not database model. Use transactions for changes and outbox insertion; worker processes idempotent jobs. No direct SQL from Prosody; validate through service boundary. Jitsi component config must be reproducible from explicit versioned templates; do not accumulate unexplained manual container changes. CLI calls same domain services, not ad hoc raw SQL.
+Application domains: accounts/auth; roles and policy; meetings; scheduling/occurrences; invitations; lobby/moderation; grants and signaling bridge; notification and outbox; admin/operations; audit; settings. Own write rules within each module; a centralized policy service makes decisions across domains. API contracts shared with frontend, not database model. Use transactions for changes and outbox insertion; worker processes idempotent jobs. No direct SQL from Prosody; validate through service boundary. Media component config must be reproducible from explicit versioned templates; do not accumulate unexplained manual container changes. CLI calls same domain services, not ad hoc raw SQL.
 
 ## 8. Data model and invariants
 
@@ -466,7 +466,7 @@ Base `/api/v1`; JSON; OpenAPI generated from validated DTOs; same-origin browser
 | POST `/meetings/{id}/end` | Owner/delegated end; terminate room and block grants |
 | GET `/health/live`, `/health/ready` | Internal detailed health; public coarse status only |
 
-Internal `/internal/v1/admission/validate`, `/internal/v1/signaling/events`, `/internal/v1/signaling/control` (direction depends on reviewed transport implementation), `/internal/v1/room-policy` are private, authenticated and separate listeners/routes not forwarded by public Caddy. Define exact contract in OpenAPI or protobuf only after spike; use strict schemas, nonce/event IDs, timestamps, replay guard and service identity. Never accept actor claims from frontend events as canonical. Use SSE for low-frequency app/lobby notifications with cookie/session validation and connection cap; browser polls with backoff if unavailable. Jitsi's real-time media signaling remains independent. Reauthorize event subscriptions on policy changes and disconnect; do not broadcast private meeting names or waiting participants to other rooms.
+Internal `/internal/v1/admission/validate`, `/internal/v1/signaling/events`, `/internal/v1/signaling/control` (direction depends on reviewed transport implementation), `/internal/v1/room-policy` are private, authenticated and separate listeners/routes not forwarded by public Caddy. Define exact contract in OpenAPI or protobuf only after spike; use strict schemas, nonce/event IDs, timestamps, replay guard and service identity. Never accept actor claims from frontend events as canonical. Use SSE for low-frequency app/lobby notifications with cookie/session validation and connection cap; browser polls with backoff if unavailable. Real-time media signaling remains independent. Reauthorize event subscriptions on policy changes and disconnect; do not broadcast private meeting names or waiting participants to other rooms.
 
 Example create payload:
 
@@ -535,7 +535,7 @@ Admin and member shell reuse CharWeave typography, form, table, modal, toast, em
 
 ### 10.2 Conference design
 
-Desktop: header with title if authorized, duration, network/security state; primary video grid or active speaker; compact bottom toolbar (mic, camera, screen share, raise hand, chat, participants, more, leave). Host sees waiting count and opens admission drawer with verified/unverified identity indicators. Admit/reject actions display pending state until server acknowledgment. Confirmation modal for end-for-everyone separate from leave. Mobile: responsive tile grid, collapsible bottom sheets, large touch controls and portrait/landscape support. Do not hide leave or permission warnings in overflow. Use no excessive animations; honor reduced-motion preference. Support screen reader announcements for new join requests without announcing private guest info to unauthorized listeners; keyboard trap avoidance in iframe, focus restoration, caption controls only when service available. Ensure portal and patched Jitsi UI have consistent colors, focus rings and theme without breaking upstream layout or media controls.
+Desktop: header with title if authorized, duration, network/security state; primary video grid or active speaker; compact bottom toolbar (mic, camera, screen share, raise hand, chat, participants, more, leave). Host sees waiting count and opens admission drawer with verified/unverified identity indicators. Admit/reject actions display pending state until server acknowledgment. Confirmation modal for end-for-everyone separate from leave. Mobile: responsive tile grid, collapsible bottom sheets, large touch controls and portrait/landscape support. Do not hide leave or permission warnings in overflow. Use no excessive animations; honor reduced-motion preference. Support screen reader announcements for new join requests without announcing private guest info to unauthorized listeners; keyboard trap avoidance in iframe, focus restoration, caption controls only when service available. Ensure portal and the patched conference UI have consistent colors, focus rings and theme without breaking upstream layout or media controls.
 
 ### 10.3 Accessibility and localization
 
@@ -624,19 +624,19 @@ The following aliases are **local CharMeet semantics**, not actual Specimen toke
 | Typography | `--cm-font-sans`, `--cm-font-mono`, `--cm-font-size-body`, `--cm-font-size-heading`, `--cm-line-height`, `--cm-font-weight-medium` |
 | Layout | `--cm-space-*`, `--cm-radius-*`, `--cm-shadow-*`, `--cm-control-height`, `--cm-motion-duration` |
 
-Portal imports approved CSS + local mapping; Tailwind consumes semantic variables. Jitsi custom build imports generated theme and adapts upstream theme variables/components via minimal patch. Both must share snapshot version/hash, not independently fetch latest. Theme validation catches unresolved aliases, inaccessible contrast, unsafe CSS, missing font licenses and RTL regressions. Support light/dark and high contrast preferences; if tokens do not provide a variant, use reviewed derived/neutral variant and label it appropriately. Document screenshots, theme inventory and UI component states in `docs/design`; maintain Storybook or equivalent portal component catalogue. No cloud font or image CDN dependency by default. No private credentials in agent instructions or MCP setup; maintainers may connect Specimen MCP separately using a read-only token.
+Portal imports approved CSS + local mapping; Tailwind consumes semantic variables. The custom conference build imports generated theme and adapts upstream theme variables/components via minimal patch. Both must share snapshot version/hash, not independently fetch latest. Theme validation catches unresolved aliases, inaccessible contrast, unsafe CSS, missing font licenses and RTL regressions. Support light/dark and high contrast preferences; if tokens do not provide a variant, use reviewed derived/neutral variant and label it appropriately. Document screenshots, theme inventory and UI component states in `docs/design`; maintain Storybook or equivalent portal component catalogue. No cloud font or image CDN dependency by default. No private credentials in agent instructions or MCP setup; maintainers may connect Specimen MCP separately using a read-only token.
 
 ## 12. Docker Compose and automatic bootstrap
 
 ### 12.1 Deployment contract
 
-The release checkout contains all application source, lockfiles, Dockerfiles, approved token snapshot/fallback, Jitsi patches/config, initialization scripts and Compose definitions. Install Docker Engine + Compose v2 on a supported Linux host, prepare DNS/firewall and `.env` nonsecret site settings, then the entire core stack starts from:
+The release checkout contains all application source, lockfiles, Dockerfiles, approved token snapshot/fallback, conference client patches and configuration, initialization scripts and Compose definitions. Install Docker Engine + Compose v2 on a supported Linux host, prepare DNS/firewall and `.env` nonsecret site settings, then the entire core stack starts from:
 
 ```bash
 docker compose up --build -d
 ```
 
-No host Node/Python/JDK/PostgreSQL install, manual `npm install`, manually invoking Jitsi's password generator, manual DB migrations, registering Prosody users, creating folders with insecure permissions, or opening Jitsi setup wizard. The command uses image registries/dependency sources unless an offline bundle is provided. CLI admin creation is deliberately separate; no public setup wizard or default credentials. A fresh deployment may need time for builds, cert issuance and health checks; detached Compose returning does not certify healthy installation. README instructs status checks.
+No host Node/Python/JDK/PostgreSQL install, manual `npm install`, manually invoking an upstream password generator, manual DB migrations, registering Prosody users, creating folders with insecure permissions, or opening a media setup wizard. The command uses image registries/dependency sources unless an offline bundle is provided. CLI admin creation is deliberately separate; no public setup wizard or default credentials. A fresh deployment may need time for builds, cert issuance and health checks; detached Compose returning does not certify healthy installation. README instructs status checks.
 
 ### 12.2 Services and exposure
 
@@ -648,13 +648,13 @@ No host Node/Python/JDK/PostgreSQL install, manual `npm install`, manually invok
 | `api` | NestJS app, CLI, policy & control API, sessions | Through gateway only | DB; read-only purpose secrets |
 | `worker` | Jobs, revocation retries, reconciliation and optional mail | None | DB; narrowly scoped service credentials |
 | `gateway` | Caddy, serve static portal, proxy API and media web | TCP 80, 443 | ACME data/config |
-| `jitsi-web` | Branded self-hosted Jitsi web + signaling proxy | Through gateway media host only | read-only generated config |
-| `prosody` | XMPP, JWT verification, protected lobby, gate | BOSH/WSS via jitsi-web; private XMPP | explicit config, data if required |
+| `conference-web` | CharMeet conference web client and signaling proxy | Through gateway media host only | read-only generated config |
+| `prosody` | XMPP, JWT verification, protected lobby, gate | BOSH/WSS via conference-web; private XMPP | explicit config, data if required |
 | `jicofo` | Conference coordination and bridge selection | None | config, ephemeral state |
 | `jvb` | WebRTC SFU | UDP 10000 (or explicitly configured alternative) | config, ephemeral state |
 | `turn` | coturn, authenticated NAT relay | UDP/TCP 3478, TCP 5349, configured relay ports | config/certificate, not media |
 
-Core source-build service images derived from Dockerfiles; native Jitsi images version-locked. TURN is bundled in baseline so no external TURN service is required. A separate public `turn` hostname/certificate is necessary for TLS relay where configured; do not advertise unready TURN service. A single-host coturn may be sufficient for most NATs, but TCP/TLS-only networks may require TURN on TCP 443 with a dedicated public IP/host since Caddy uses that port; offer documented deployment variant, not pretend both bind same socket. If direct UDP works, TURN not always used. No database/XMPP admin port/metrics endpoint publicly published. Optional recording, monitoring and external integrations use Compose profiles and remain disabled by default.
+Core source-build service images derived from Dockerfiles; native media service images version-locked. TURN is bundled in baseline so no external TURN service is required. A separate public `turn` hostname/certificate is necessary for TLS relay where configured; do not advertise unready TURN service. A single-host coturn may be sufficient for most NATs, but TCP/TLS-only networks may require TURN on TCP 443 with a dedicated public IP/host since Caddy uses that port; offer documented deployment variant, not pretend both bind same socket. If direct UDP works, TURN not always used. No database/XMPP admin port/metrics endpoint publicly published. Optional recording, monitoring and external integrations use Compose profiles and remain disabled by default.
 
 ### 12.3 Persistent secrets and initialization protocol
 
@@ -664,7 +664,7 @@ DB initialization: PostgreSQL image wrapper supports `POSTGRES_PASSWORD_FILE` or
 
 ### 12.4 Compose skeleton (implementation blueprint)
 
-The following is a topology and dependency example; `infra/docker/*`, wrappers, health checks, volume ownership and exact upstream configuration must be implemented. `jitsi-web`, `prosody`, `jicofo`, `jvb` use matching pinned upstream bases specified in a release manifest consumed by their Dockerfiles. These are project-defined wrapper service names and variables, not a claim upstream consumes them directly. Confirm all env names, volume paths and startup ordering against pinned docker-jitsi-meet templates [R1,R3]. The final repository must have a complete standalone Compose definition, not instruct end users to splice in missing upstream YAML manually.
+The following is a topology and dependency example; `infra/docker/*`, wrappers, health checks, volume ownership and exact upstream configuration must be implemented. `conference-web`, `prosody`, `jicofo`, `jvb` use matching pinned upstream bases specified in a release manifest consumed by their Dockerfiles. These are project-defined wrapper service names and variables, not a claim upstream consumes them directly. Confirm all env names, volume paths and startup ordering against pinned upstream Docker templates [R1,R3]. The final repository must have a complete standalone Compose definition, not instruct end users to splice in missing upstream YAML manually.
 
 ```yaml
 name: charmeet
@@ -729,7 +729,7 @@ services:
     networks: [database, control, egress]
     restart: unless-stopped
   prosody:
-    build: {context: ., dockerfile: jitsi/Dockerfile.prosody}
+    build: {context: ., dockerfile: conferencing/Dockerfile.prosody}
     env_file: .env
     depends_on:
       api: {condition: service_healthy}
@@ -745,7 +745,7 @@ services:
       retries: 15
     restart: unless-stopped
   jicofo:
-    build: {context: ., dockerfile: jitsi/Dockerfile.jicofo}
+    build: {context: ., dockerfile: conferencing/Dockerfile.jicofo}
     depends_on:
       prosody: {condition: service_healthy}
     volumes:
@@ -753,7 +753,7 @@ services:
     networks: [signaling]
     restart: unless-stopped
   jvb:
-    build: {context: ., dockerfile: jitsi/Dockerfile.jvb}
+    build: {context: ., dockerfile: conferencing/Dockerfile.jvb}
     env_file: .env
     depends_on:
       prosody: {condition: service_healthy}
@@ -763,8 +763,8 @@ services:
     ports:
       - '10000:10000/udp'
     restart: unless-stopped
-  jitsi-web:
-    build: {context: ., dockerfile: jitsi/Dockerfile.web}
+  conference-web:
+    build: {context: ., dockerfile: conferencing/Dockerfile.web}
     env_file: .env
     depends_on:
       prosody: {condition: service_healthy}
@@ -777,7 +777,7 @@ services:
     env_file: .env
     depends_on:
       api: {condition: service_healthy}
-      jitsi-web: {condition: service_started}
+      conference-web: {condition: service_started}
     networks: [edge]
     ports: ['80:80/tcp', '443:443/tcp']
     volumes:
@@ -841,11 +841,11 @@ Edge routing blueprint:
 }
 {$CHARMEET_MEDIA_DOMAIN} {
     header Referrer-Policy "no-referrer"
-    reverse_proxy jitsi-web:8000
+    reverse_proxy conference-web:8000
 }
 ```
 
-Gateway image builds static portal at build time and includes Caddyfile. Production config adds strict CSP, frame-ancestors for media origin only from portal, trusted origin permissions policy, no-store sensitive paths and no access-log query leakage. Review upstream Jitsi CSP/service worker/WebSocket behavior; avoid overriding required Jitsi headers blindly. `/internal/*` not forwarded; media origin routes only to required Jitsi services, no open generic reverse proxy. Upstream Jitsi web normally proxies XMPP and relevant bridge WebSocket routes; verify routing and forwarding host headers against pinned release. Explicitly configure trusted proxy IPs and remote IP handling; reject arbitrary forwarded headers. Enable HTTPS for portal and media and test certificate renewal. Do not use HTTP for production camera/mic or auth.
+Gateway image builds static portal at build time and includes Caddyfile. Production config adds strict CSP, frame-ancestors for media origin only from portal, trusted origin permissions policy, no-store sensitive paths and no access-log query leakage. Review upstream conferencing CSP/service worker/WebSocket behavior; avoid overriding required media service headers blindly. `/internal/*` not forwarded; media origin routes only to required media services, no open generic reverse proxy. The upstream conference web service normally proxies XMPP and relevant bridge WebSocket routes; verify routing and forwarding host headers against pinned release. Explicitly configure trusted proxy IPs and remote IP handling; reject arbitrary forwarded headers. Enable HTTPS for portal and media and test certificate renewal. Do not use HTTP for production camera/mic or auth.
 
 ### 12.5 `.env.example` (nonsecret site settings)
 
@@ -863,20 +863,20 @@ CHARMEET_TURN_ENABLED=true
 CHARMEET_SMTP_ENABLED=false
 ```
 
-`203.0.113.10` is documentation-only; replace with routable server/public NAT address. Use validated hostnames with no scheme/path, valid timezone and ranges. No private tokens, passwords or default Jitsi shared secrets in `.env.example`. Default local dev mode must use separate explicit development config and TLS or localhost browser-secure context, not production guest defaults. `CHARMEET_*` values are translated by wrappers into release-correct upstream settings such as `PUBLIC_URL`, `ENABLE_AUTH`, `AUTH_TYPE=jwt`, `JWT_ALLOW_EMPTY=0`, `ENABLE_GUESTS=0` for anonymous XMPP bypass prevention, `JWT_APP_ID`, `JWT_APP_SECRET`, `JVB_ADVERTISE_IPS`, lobby and TURN configuration. Verify exact variable support/semantics in pinned source; do not assume these alone enforce role/lobby policy. Configure issuer/audience and internal XMPP domains explicitly. Internal domains need not resolve publicly. Authenticated restricted application guests still use the JWT path. Validate upstream P2P behavior: recommend disabled in P0 for predictable media routing and enforcement tests; if enabled later, document different IP exposure and bandwidth/privacy trade-off.
+`203.0.113.10` is documentation-only; replace with routable server/public NAT address. Use validated hostnames with no scheme/path, valid timezone and ranges. No private tokens, passwords or default conferencing shared secrets in `.env.example`. Default local dev mode must use separate explicit development config and TLS or localhost browser-secure context, not production guest defaults. `CHARMEET_*` values are translated by wrappers into release-correct upstream settings such as `PUBLIC_URL`, `ENABLE_AUTH`, `AUTH_TYPE=jwt`, `JWT_ALLOW_EMPTY=0`, `ENABLE_GUESTS=0` for anonymous XMPP bypass prevention, `JWT_APP_ID`, `JWT_APP_SECRET`, `JVB_ADVERTISE_IPS`, lobby and TURN configuration. Verify exact variable support/semantics in pinned source; do not assume these alone enforce role/lobby policy. Configure issuer/audience and internal XMPP domains explicitly. Internal domains need not resolve publicly. Authenticated restricted application guests still use the JWT path. Validate upstream P2P behavior: recommend disabled in P0 for predictable media routing and enforcement tests; if enabled later, document different IP exposure and bandwidth/privacy trade-off.
 
 ## 13. Installation, DNS, TLS, TURN and README requirements
 
 ### 13.1 Host prerequisites
 
-Supported initial target: Linux x86_64 server, Docker Engine and Compose plugin installed using official Docker instructions [R11]. Arm64 release only after all Jitsi/Java/native image dependencies, coturn and application images tested natively; publish compatibility matrix, do not claim untested ARM deployment. Public static routable IP or explicit NAT mappings, DNS control, outbound access for build/certificates, accurate clock (NTP), persistent disk and sufficient bandwidth. Suggested pilot starting point 4 vCPU, 8 GB RAM, SSD and stable uplink; this is an engineering estimate for small trials, not capacity guarantee. Media CPU, network and concurrent rooms determine actual capacity. A home server behind CGNAT cannot assume incoming UDP reachability; use a public reachable host or tested relay design. Firewall settings must be compatible with Docker's forwarding rules; verify externally, not just `ufw status`. Keep host OS patched and SSH restricted.
+Supported initial target: Linux x86_64 server, Docker Engine and Compose plugin installed using official Docker instructions [R11]. Arm64 release only after all media and Java/native image dependencies, coturn and application images tested natively; publish compatibility matrix, do not claim untested ARM deployment. Public static routable IP or explicit NAT mappings, DNS control, outbound access for build/certificates, accurate clock (NTP), persistent disk and sufficient bandwidth. Suggested pilot starting point 4 vCPU, 8 GB RAM, SSD and stable uplink; this is an engineering estimate for small trials, not capacity guarantee. Media CPU, network and concurrent rooms determine actual capacity. A home server behind CGNAT cannot assume incoming UDP reachability; use a public reachable host or tested relay design. Firewall settings must be compatible with Docker's forwarding rules; verify externally, not just `ufw status`. Keep host OS patched and SSH restricted.
 
 ### 13.2 DNS example
 
 | Type | Name | Value | Purpose |
 |---|---|---|---|
 | A | `meet.example.org` | server public IPv4 | portal and API |
-| A | `rtc.meet.example.org` | server public IPv4 | Jitsi web/signaling |
+| A | `rtc.meet.example.org` | server public IPv4 | Conference web and signaling |
 | A | `turn.meet.example.org` | server public IPv4 or dedicated TURN IP | NAT relay |
 | AAAA (optional) | each public hostname | configured reachable IPv6 | only when end-to-end IPv6 tested |
 
@@ -896,7 +896,7 @@ Use DNS-only records for media/relay where HTTP CDN proxy would not support UDP/
 | management SSH (operator-defined port) | host admin | trusted source addresses only |
 | private DB 5432, XMPP/bridge/control endpoints | backend | no public host mappings |
 
-Outbound media/ICE and return traffic, DNS, HTTPS/ACME and optional SMTP must be allowed as required. NAT forwards both published media and relay ports; choose JVB public advertised IPs, coturn external-ip mapping and actual container relay address according to network. UDP 10000 does not pass through standard HTTP reverse proxy. Use external test clients across different networks, not just same LAN. Check no open relay: temporary TURN REST credentials signed by dedicated secret and bounded TTL; restrict peer addresses (loopback, link-local, private infrastructure, multicast and other forbidden ranges), quotas and allocation rate. Configure realm/TLS and certificate renewal; verify credential and relay reachability. Browser receives temporary ICE credentials through approved Jitsi mechanism. Do not publish shared TURN signing secret. TURN does not decrypt DTLS-SRTP media just by relaying packets.
+Outbound media/ICE and return traffic, DNS, HTTPS/ACME and optional SMTP must be allowed as required. NAT forwards both published media and relay ports; choose JVB public advertised IPs, coturn external-ip mapping and actual container relay address according to network. UDP 10000 does not pass through standard HTTP reverse proxy. Use external test clients across different networks, not just same LAN. Check no open relay: temporary TURN REST credentials signed by dedicated secret and bounded TTL; restrict peer addresses (loopback, link-local, private infrastructure, multicast and other forbidden ranges), quotas and allocation rate. Configure realm/TLS and certificate renewal; verify credential and relay reachability. Browser receives temporary ICE credentials through approved conferencing mechanism. Do not publish shared TURN signing secret. TURN does not decrypt DTLS-SRTP media just by relaying packets.
 
 ### 13.4 Deployment tutorial for README
 
@@ -934,7 +934,7 @@ docker compose exec api charmeet admin create --username admin --email admin@exa
 - Admin guide (create/disable user, reset password, MFA recovery, roles), user guide (create/schedule/invite/join, host controls, guest waiting states), calendar and language.
 - Security model with distinction between registered vs invited vs guest, E2EE limitations, recording disabled by default, session/token policy, backups and vulnerability reporting.
 - Health, logs, doctor, common issues and remediation; backup/restore, version upgrade and rollback, data export, safe shutdown.
-- Developer guide, repo map, tests, Jitsi upstream patch workflow, design snapshot workflow (no public key), contribution and roadmap.
+- Developer guide, repo map, tests, conference client patch workflow, design snapshot workflow (no public key), contribution and roadmap.
 - Publicly link docs/API reference and exact release artifacts only once published; no fabricated install badge, security certification or uptime.
 
 ### 13.6 Troubleshooting runbook
@@ -980,15 +980,15 @@ Use Argon2id with parameters calibrated against host and current password-storag
 
 ### 14.3 Encryption model
 
-- HTTPS with modern TLS for portal, API, Jitsi signaling and TURN TLS where configured. WebRTC media uses DTLS-SRTP in default Jitsi. When media traverses JVB, transport encryption is terminated for forwarding; do not market standard bridge mode as end-to-end encrypted against server operators [R9].
-- Optional Jitsi E2EE requires supported clients and compatible features; test and clearly communicate supported browsers, participants, key handling and failure behavior. E2EE generally conflicts with server-side recording/transcription; disable incompatible combinations. No promise all signaling/chat/metadata are E2EE. P0 may ship standard transport encryption only; mark E2EE separately as validated optional feature after compatibility spike. Never silently downgrade from enforced E2EE mode; if later available, fail unsupported participants with explanation.
+- HTTPS with modern TLS for portal, API, conference signaling and TURN TLS where configured. WebRTC media uses DTLS-SRTP by default. When media traverses JVB, transport encryption is terminated for forwarding; do not market standard bridge mode as end-to-end encrypted against server operators [R9].
+- Optional media E2EE requires supported clients and compatible features; test and clearly communicate supported browsers, participants, key handling and failure behavior. E2EE generally conflicts with server-side recording/transcription; disable incompatible combinations. No promise all signaling/chat/metadata are E2EE. P0 may ship standard transport encryption only; mark E2EE separately as validated optional feature after compatibility spike. Never silently downgrade from enforced E2EE mode; if later available, fail unsupported participants with explanation.
 - Private control plane uses authenticated service channels; production multi-host control/XMPP links encrypted and authenticated. Single-host isolated networks not substitute for service identity; document transport implementation and inspect internal exposure.
-- At rest: host disk/volume encryption recommended for DB, Jitsi persistent data, logs and backups. PostgreSQL does not become transparent full DB encryption merely because TLS enabled. Application encrypts high-value fields (MFA seeds, configured integration secrets) using reviewed authenticated encryption and separate keys; key ID/version supports rotation. DB backups encrypted independently with protected recovery key. Optional recordings use private encrypted storage and scoped retrieval, never public directories.
+- At rest: host disk/volume encryption recommended for DB, media service data, logs and backups. PostgreSQL does not become transparent full DB encryption merely because TLS enabled. Application encrypts high-value fields (MFA seeds, configured integration secrets) using reviewed authenticated encryption and separate keys; key ID/version supports rotation. DB backups encrypted independently with protected recovery key. Optional recordings use private encrypted storage and scoped retrieval, never public directories.
 - No default recording, no persistent RTP logs, no automatic third-party analytics, external avatar/CDN fetching or AI transcription. Configure browser permissions and privacy notice. IP addresses and meeting metadata can be personal data; retention and access must be documented. Chat ephemeral by default, but participants can copy or record locally; platform cannot guarantee prevention of screen capture.
 
 ### 14.4 Application and infrastructure hardening
 
-Validate request schemas, cap field size, sanitize display names, descriptions and chat rendering, prevent injection/SSRF (no arbitrary fetch/redirect/user URL to internal services). Parameterized SQL. Enforce resource permissions server-side on every list/search/export. Strict CORS (same-origin default), CSP adapted for Jitsi and no uncontrolled iframe/embed origins, `frame-ancestors` for app and media, `Permissions-Policy` limited to necessary capabilities, HSTS after TLS deployment verified, secure cache rules. Avoid mixed content. WebSocket origin validation where applicable. Secrets file permissions, least privilege containers, no privileged or host network by default, read-only filesystem where compatible with upstream, drop capabilities, default seccomp/AppArmor, no Docker socket. Run nonroot where image supports; document exceptions and security review. Pin images, audit patched Jitsi sources, dependency vulnerabilities and OS packages; update on upstream security releases. Validate logs never include authorization headers, raw JWT query, passwords, chat, SDP/ICE candidates or private titles unnecessarily. Disable public debug endpoints and XMPP admin APIs. Rate-limit join and signaling resource usage with application and gateway controls; raw UDP DDoS requires upstream provider/network measures. Quotas per meeting/account and concurrent starts. Avoid hardcoding internal addresses in public client bundle except intended signaling/media endpoints.
+Validate request schemas, cap field size, sanitize display names, descriptions and chat rendering, prevent injection/SSRF (no arbitrary fetch/redirect/user URL to internal services). Parameterized SQL. Enforce resource permissions server-side on every list/search/export. Strict CORS (same-origin default), CSP adapted for the conference client and no uncontrolled iframe/embed origins, `frame-ancestors` for app and media, `Permissions-Policy` limited to necessary capabilities, HSTS after TLS deployment verified, secure cache rules. Avoid mixed content. WebSocket origin validation where applicable. Secrets file permissions, least privilege containers, no privileged or host network by default, read-only filesystem where compatible with upstream, drop capabilities, default seccomp/AppArmor, no Docker socket. Run nonroot where image supports; document exceptions and security review. Pin images, audit patched upstream sources, dependency vulnerabilities and OS packages; update on upstream security releases. Validate logs never include authorization headers, raw JWT query, passwords, chat, SDP/ICE candidates or private titles unnecessarily. Disable public debug endpoints and XMPP admin APIs. Rate-limit join and signaling resource usage with application and gateway controls; raw UDP DDoS requires upstream provider/network measures. Quotas per meeting/account and concurrent starts. Avoid hardcoding internal addresses in public client bundle except intended signaling/media endpoints.
 
 ### 14.5 Audit and retention
 
@@ -1006,21 +1006,21 @@ P1 recurrence stores rule in local time plus timezone and materializes bounded u
 
 ### 16.1 Health and diagnostics
 
-Expose admin dashboard (no public sensitive metrics): version/commit, DB/migration health, API/worker readiness, Prosody authenticated connectivity and gate version, Jicofo bridge registration, JVB reachability and load, TURN allocation test/cert validity, gateway TLS/DNS and clock, active meeting/participant counts, pending lobby/approval backlog, job errors, disk/memory pressure. Use upstream health/metrics supported by pinned Jitsi release; test whether endpoint checks actual conference creation or merely process liveness. `charmeet doctor` checks config, DNS resolved IP, cert expiry, ports, DB schema, secret file presence (not values), service auth/control events and bridge status. Remote reachability and actual cross-network video require external browser probes; local port-open check insufficient. Diagnose STUN/TURN path and packet loss via browser/WebRTC stats without persisting SDP or participant identifiers by default. User UI shows connection quality and suggestions. Optional Prometheus/Grafana profile, no mandatory cloud telemetry. Metrics labels avoid high cardinality; audit vs diagnostic log separation. Log rotation and disk alerts, structured correlation IDs, redaction tests.
+Expose admin dashboard (no public sensitive metrics): version/commit, DB/migration health, API/worker readiness, Prosody authenticated connectivity and gate version, Jicofo bridge registration, JVB reachability and load, TURN allocation test/cert validity, gateway TLS/DNS and clock, active meeting/participant counts, pending lobby/approval backlog, job errors, disk/memory pressure. Use upstream health/metrics supported by pinned media release; test whether endpoint checks actual conference creation or merely process liveness. `charmeet doctor` checks config, DNS resolved IP, cert expiry, ports, DB schema, secret file presence (not values), service auth/control events and bridge status. Remote reachability and actual cross-network video require external browser probes; local port-open check insufficient. Diagnose STUN/TURN path and packet loss via browser/WebRTC stats without persisting SDP or participant identifiers by default. User UI shows connection quality and suggestions. Optional Prometheus/Grafana profile, no mandatory cloud telemetry. Metrics labels avoid high cardinality; audit vs diagnostic log separation. Log rotation and disk alerts, structured correlation IDs, redaction tests.
 
 ### 16.2 Capacity and media engineering
 
-For N participants, each publishing one stream of average bitrate b, crude worst-case all-to-all SFU egress `N * (N-1) * b`; actual Jitsi simulcast/adaptive forwarding, active-speaker limits, audio and screen shares change this materially. Example 10 participants at 0.8 Mb/s each: naive egress 72 Mb/s plus overhead, not a guaranteed observed rate. TURN traffic and screen sharing add load; relay may consume both ingress and egress bandwidth. Design for peak concurrent rooms and media packets, not number of registered accounts. Configure JVB port, CPU/memory and participant caps after benchmark; avoid unbounded room size. Use upstream bitrate/last-N/adaptation options validated on pinned version. Video quality and networking vary by client; do not invent scalability limits. Reserve CPU/DB connection capacity for admission/revocation even under bridge saturation. Baseline service objectives (targets, not measured): API p95 <300 ms for ordinary metadata at agreed load, local grant validation p95 <100 ms, lobby decision acknowledged within 2 s under healthy stack, revocation within 5 s healthy, policy lease max 30 s; instrument and test. Set realistic startup/join time targets per network/browser; measure video start, packet loss, RTT, jitter, freeze time, reconnect success. P0 pilot benchmark at 2, 5, 10, 20 participants per room and multiple rooms; document tested machine, browser, codec, network and quality. Do not advertise 20-person production capacity solely from test plan.
+For N participants, each publishing one stream of average bitrate b, crude worst-case all-to-all SFU egress `N * (N-1) * b`; actual media simulcast/adaptive forwarding, active-speaker limits, audio and screen shares change this materially. Example 10 participants at 0.8 Mb/s each: naive egress 72 Mb/s plus overhead, not a guaranteed observed rate. TURN traffic and screen sharing add load; relay may consume both ingress and egress bandwidth. Design for peak concurrent rooms and media packets, not number of registered accounts. Configure JVB port, CPU/memory and participant caps after benchmark; avoid unbounded room size. Use upstream bitrate/last-N/adaptation options validated on pinned version. Video quality and networking vary by client; do not invent scalability limits. Reserve CPU/DB connection capacity for admission/revocation even under bridge saturation. Baseline service objectives (targets, not measured): API p95 <300 ms for ordinary metadata at agreed load, local grant validation p95 <100 ms, lobby decision acknowledged within 2 s under healthy stack, revocation within 5 s healthy, policy lease max 30 s; instrument and test. Set realistic startup/join time targets per network/browser; measure video start, packet loss, RTT, jitter, freeze time, reconnect success. P0 pilot benchmark at 2, 5, 10, 20 participants per room and multiple rooms; document tested machine, browser, codec, network and quality. Do not advertise 20-person production capacity solely from test plan.
 
 ### 16.3 Scaling path
 
-P0 single host, one JVB, one PostgreSQL, no HA claim. Increase CPU/RAM/network or separate JVB onto public reachable media host as measured. Upstream Jitsi scalable setup supports multiple videobridges selected by Jicofo [R10]; design documented extension for adding bridges with unique public reachable addresses/ports and secure XMPP registration. Shared API/DB state, leader/lease for reconciliation, no sticky in-memory grants. Multi-host signaling and policy channel must use secure transport and fail-closed semantics; do not share anonymous guest trust across rooms. Multiple Jicofo/Prosody nodes, federation/multi-region or Kubernetes are P2, require separate topology validation, session recovery and capacity plans. No automatic high availability from Compose restart. Jibri recording requires separate capacity and consent/security design; typically distinct recording workloads rather than same host as saturated bridge. Keep recorder service credentials separate and restricted to explicitly approved recording sessions. Document data retention and access, visible recording indicators, operator/legal consent settings; no silent capture.
+P0 single host, one JVB, one PostgreSQL, no HA claim. Increase CPU/RAM/network or separate JVB onto public reachable media host as measured. Upstream scaling supports multiple videobridges selected by Jicofo [R10]; design documented extension for adding bridges with unique public reachable addresses/ports and secure XMPP registration. Shared API/DB state, leader/lease for reconciliation, no sticky in-memory grants. Multi-host signaling and policy channel must use secure transport and fail-closed semantics; do not share anonymous guest trust across rooms. Multiple Jicofo/Prosody nodes, federation/multi-region or Kubernetes are P2, require separate topology validation, session recovery and capacity plans. No automatic high availability from Compose restart. Jibri recording requires separate capacity and consent/security design; typically distinct recording workloads rather than same host as saturated bridge. Keep recorder service credentials separate and restricted to explicitly approved recording sessions. Document data retention and access, visible recording indicators, operator/legal consent settings; no silent capture.
 
 ## 17. Backup, disaster recovery and upgrades
 
 Persistent state: DB, encrypted key/secret volumes, configuration `.env` and version manifest, approved theme, Caddy ACME state where appropriate, Prosody persistent data if used, optional recordings. Live media sessions cannot be restored from DB dump; active meetings will disconnect during server recovery. On restore reconcile DB occurrences as ended/interrupted or require explicit owner restart in new occurrence; do not revive old JWTs/grants. Rotate session/grant epoch after restore and revoke stale sessions where necessary. Back up DB with consistent `pg_dump`/approved PITR procedure and correct secrets/config versions; encrypt before off-host transfer. Separate restricted backup credentials, verify checksums, retention and restore drill. Never tar live PostgreSQL data directory as a guaranteed consistent backup. Back up secrets with strong encryption/recovery key stored separately; loss of MFA encryption key requires documented reset. Use named volumes and explicit restore mapping. Proposed small installation target RPO 24 h with daily backups, RTO 4 h after restore drill; not SLA until validated. For stricter corporate requirements, implement continuous WAL/PITR and test failover. Document backup without including raw JWTs/recording content in logs.
 
-Upgrade: read compatibility/release notes, backup, maintenance/drain active meetings or schedule downtime, ensure same Jitsi release family across components, pin new version, execute migrations under lock, build and restart changed services, run doctor and auth/lobby/media smoke tests, resume. Never swap PostgreSQL major tag over existing data without supported upgrade procedure. Prefer backward-compatible expand/contract migrations; irreversible rollback requires restore matching DB/secrets/config/images and may lose post-backup changes. Don't silently downgrade schema or restore stale invitation policy. Upstream Jitsi updates require rebase of UI/admission patchset, exact hook ordering tests and adversarial suite before release. Rehearse update from previous supported release with existing users, meetings and secrets; no default passwords or duplicate admin. Document security advisory process and urgent patch path. Compose alone cannot live-migrate ongoing media; communicate downtime.
+Upgrade: read compatibility/release notes, backup, maintenance/drain active meetings or schedule downtime, ensure same media release family across components, pin new version, execute migrations under lock, build and restart changed services, run doctor and auth/lobby/media smoke tests, resume. Never swap PostgreSQL major tag over existing data without supported upgrade procedure. Prefer backward-compatible expand/contract migrations; irreversible rollback requires restore matching DB/secrets/config/images and may lose post-backup changes. Don't silently downgrade schema or restore stale invitation policy. Upstream conferencing updates require rebase of UI/admission patchset, exact hook ordering tests and adversarial suite before release. Rehearse update from previous supported release with existing users, meetings and secrets; no default passwords or duplicate admin. Document security advisory process and urgent patch path. Compose alone cannot live-migrate ongoing media; communicate downtime.
 
 ## 18. Verification and security test matrix
 
@@ -1028,7 +1028,7 @@ Upgrade: read compatibility/release notes, backup, maintenance/drain active meet
 
 | ID | Scenario | Required outcome |
 |---|---|---|
-| D01 | Clean supported Linux host, exact documented command | All containers build/start, bootstrap/migrate zero, DB ready, Jitsi bridge registered, no manual secret generator or config patch |
+| D01 | Clean supported Linux host, exact documented command | All containers build/start, bootstrap/migrate zero, DB ready, media bridge registered, no manual secret generator or config patch |
 | D02 | Repeated `docker compose up --build -d`, restart host | Secrets/accounts/meetings persist, migrations safe, no duplicate setup |
 | D03 | Missing/bad config or existing DB with missing secrets | Explicit fail; no unsafe defaults, no overwrite or destructive reset |
 | D04 | No Specimen token/network at build/runtime | Approved bundled or neutral theme works, no secret dependency |
@@ -1064,54 +1064,43 @@ Upgrade: read compatibility/release notes, backup, maintenance/drain active meet
 | U02 | Scheduled meeting across DST, reschedule/cancel, ICS export | Correct times, no duplicate occurrence/incorrect timezone |
 | O01 | Upgrade previous release with users/meetings/secret state | Compatible schema and credentials, full security smoke test |
 
-Unit tests for policy truth table and state transitions are necessary but insufficient. Test against actual Prosody/Jicofo/JVB and custom Jitsi UI on release images. Build raw XMPP/BOSH/WebSocket adversarial harness that does not rely on UI. Inspect that unauthorized clients cannot receive media or room data, not merely that UI displays waiting. Validate hook priorities and alternate component routes. Use synthetic test accounts/rooms, no real credentials or personal media in fixtures. Include race tests with timeouts, network partitions, duplicate events and process restarts. Security review focused on authorization, token, lobby and supply chain before public production release. Test direct network and TURN independently; use virtual camera/mic fixtures for automation and real device checks. Run penetration test scope on controlled own infrastructure. No assertion of security certification before audit.
+Unit tests for policy truth table and state transitions are necessary but insufficient. Test against actual Prosody/Jicofo/JVB and the CharMeet conference UI on release images. Build raw XMPP/BOSH/WebSocket adversarial harness that does not rely on UI. Inspect that unauthorized clients cannot receive media or room data, not merely that UI displays waiting. Validate hook priorities and alternate component routes. Use synthetic test accounts/rooms, no real credentials or personal media in fixtures. Include race tests with timeouts, network partitions, duplicate events and process restarts. Security review focused on authorization, token, lobby and supply chain before public production release. Test direct network and TURN independently; use virtual camera/mic fixtures for automation and real device checks. Run penetration test scope on controlled own infrastructure. No assertion of security certification before audit.
 
 ### 18.2 CI/CD
 
-PR: frozen lockfile install, lint/format/typecheck, unit policy, integration with ephemeral PostgreSQL, migration drift, OpenAPI schema diff, secret/dependency scanning, SBOM, SAST, frontend accessibility and UI snapshots, Jitsi patch application/build, Prosody tests. Trusted integration workflow boots actual Compose stack and browser/adversarial tests. Untrusted forks receive no design or signing secrets. Avoid privileged runners or Docker socket exposure beyond isolated CI host. Release: build source-based and pinned prebuilt container images; sign artifacts/provenance and publish digests/checksums. Test exact source-build command on clean Linux VM; publish supported x86_64, and arm64 only after native validation of every service. Compose release includes lockfile, Dockerfiles, initialization scripts, patches or licensed upstream source acquisition, approved design snapshot, docs, example config, version manifest, source/license notices. Verify upgrade/restore and security smoke tests. Do not ship floating `latest` as production default. Provide versioned image override for operators avoiding source build, offline bundle or registry mirror guidance later. Record known limitations, supported release policy and dependency/security update cadence.
+PR: frozen lockfile install, lint/format/typecheck, unit policy, integration with ephemeral PostgreSQL, migration drift, OpenAPI schema diff, secret/dependency scanning, SBOM, SAST, frontend accessibility and UI snapshots, conference client patch application and build, Prosody tests. Trusted integration workflow boots actual Compose stack and browser/adversarial tests. Untrusted forks receive no design or signing secrets. Avoid privileged runners or Docker socket exposure beyond isolated CI host. Release: build source-based and pinned prebuilt container images; sign artifacts/provenance and publish digests/checksums. Test exact source-build command on clean Linux VM; publish supported x86_64, and arm64 only after native validation of every service. Compose release includes lockfile, Dockerfiles, initialization scripts, patches or licensed upstream source acquisition, approved design snapshot, docs, example config, version manifest, source/license notices. Verify upgrade/restore and security smoke tests. Do not ship floating `latest` as production default. Provide versioned image override for operators avoiding source build, offline bundle or registry mirror guidance later. Record known limitations, supported release policy and dependency/security update cadence.
 
 ## 19. Engineering milestones and release process
 
 | Milestone | Deliverables | Gate |
 |---|---|---|
-| M0 — technical proof | Pin Jitsi versions; actual JWT/lobby role mapping, exact-room gate, deny raw room creation, direct invited vs lobby, forced revocation, JVB/TURN networking; name/license/Specimen permissions | Real two/three-browser and raw XMPP proof; no bypass; startup feasibility |
-| M1 — deployment foundation | Monorepo, Compose, secret bootstrap, DB migration, API/worker, CLI admin, Caddy/HTTPS, upstream Jitsi build, doctor | Clean host starts; secrets persistent; admin CLI works; media ready |
+| M0 — technical proof | Pin media service versions; actual JWT/lobby role mapping, exact-room gate, deny raw room creation, direct invited vs lobby, forced revocation, JVB/TURN networking; name/license/Specimen permissions | Real two/three-browser and raw XMPP proof; no bypass; startup feasibility |
+| M1 — deployment foundation | Monorepo, Compose, secret bootstrap, DB migration, API/worker, CLI admin, Caddy/HTTPS, upstream conferencing build, doctor | Clean host starts; secrets persistent; admin CLI works; media ready |
 | M2 — identity and portal | Auth/MFA/session, admin user management, member dashboard, directory, theme/RTL | Role and disable tests; no public registration |
 | M3 — meeting domain | Instant and schedule, invite/cohost, links, calendar export, occurrence state and grants | State/permission/concurrency tests, no raw creation |
-| M4 — conferencing experience | Branded Jitsi, prejoin, waiting room, server-side admission and host controls, participant UX/reconnect | Full A01–A18 policy tests against pinned engine; no media leakage |
+| M4 — conferencing experience | CharMeet conference UI, prejoin, waiting room, server-side admission and host controls, participant UX/reconnect | Full A01–A18 policy tests against pinned engine; no media leakage |
 | M5 — operations and hardening | Audit, jobs, retention, TURN, metrics/doctor, backup/restore, upgrade, security and load tests | D/S/M/U/O acceptance, code/security review, documented capacity |
 | M6 — public release | README, admin/user guides, release artifacts, CI provenance, license, supported platforms, changelog | Verified exact install on clean host; no placeholder secrets; documented limitations |
 | Later P1/P2 | Teams/recurrence, SMTP, OIDC, API keys/webhooks, recording, E2EE mode improvements, advanced media | Separate policy, privacy, compatibility and performance tests |
 
-M0 is the major technical risk; do not spend months redesigning UI before proving server-side room/lobby semantics. Estimate delivery after spike based on team capacity and upstream adaptation; this document does not invent implementation duration. For each slice: domain invariants + authorization tests -> service/API -> UI -> end-to-end tests -> operations documentation. Use ADRs for admission mechanism, guest identity, token expiry/revocation, Jitsi fork strategy, version pinning, media NAT/TURN, data retention and design token licensing. Keep features disabled until verified, no frontend-only policy shortcuts. Review upstream security fixes and maintain a small patch surface. Publish community contribution guidance and issue templates.
+M0 is the major technical risk; do not spend months redesigning UI before proving server-side room/lobby semantics. Estimate delivery after spike based on team capacity and upstream adaptation; this document does not invent implementation duration. For each slice: domain invariants + authorization tests -> service/API -> UI -> end-to-end tests -> operations documentation. Use ADRs for admission mechanism, guest identity, token expiry/revocation, conference client fork strategy, version pinning, media NAT/TURN, data retention and design token licensing. Keep features disabled until verified, no frontend-only policy shortcuts. Review upstream security fixes and maintain a small patch surface. Publish community contribution guidance and issue templates.
 
-License proposal: Apache-2.0 for CharMeet code to align with upstream Jitsi Meet/docker-jitsi-meet Apache-2.0 [R14]; alternatively founders may choose another compatible open-source license after review. Preserve upstream copyright/license/NOTICE and mark modified files as required. Audit each component/dependency separately (Prosody, coturn, codecs, fonts/icons and brand assets); do not assume one license covers all. Do not use Jitsi trademark/branding to imply endorsement; present as CharMeet powered by Jitsi, attribute accurately. Design tokens/logos redistribution only with Chartaab authorization; fallback neutral theme if not. Publish `SECURITY.md` with private reporting path and supported versions, contribution/code of conduct, reproducible build instructions. Open-source baseline functional without license activation, proprietary cloud account or hidden required service.
+License proposal: Apache-2.0 for CharMeet code to align with upstream the upstream conferencing components Apache-2.0 [R14]; alternatively founders may choose another compatible open-source license after review. Preserve upstream copyright/license/NOTICE and mark modified files as required. Audit each component/dependency separately (Prosody, coturn, codecs, fonts/icons and brand assets); do not assume one license covers all. Use CharMeet branding throughout the user experience, including conference pages. Record upstream attribution in dependency and licensing notices. Design tokens/logos redistribution only with Chartaab authorization; fallback neutral theme if not. Publish `SECURITY.md` with private reporting path and supported versions, contribution/code of conduct, reproducible build instructions. Open-source baseline functional without license activation, proprietary cloud account or hidden required service.
 
 ## 20. References and decisions to validate
 
-Primary references (review against pinned release at implementation; no claim of particular current release number):
+The [upstream conferencing references](conferencing/upstream.md) cover R1–R10 and R14. Review them against the pinned release.
 
-- [R1] Jitsi Docker self-hosting guide: https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-docker/
-- [R2] Jitsi authentication guide: https://jitsi.github.io/handbook/docs/devops-guide/authentication/ and token authentication: https://jitsi.github.io/handbook/docs/devops-guide/token-authentication/
-- [R3] Upstream Docker repo/config: https://github.com/jitsi/docker-jitsi-meet (including `env.example`, `docker-compose.yml`)
-- [R4] Jitsi IFrame API: https://jitsi.github.io/handbook/docs/dev-guide/dev-guide-iframe/
-- [R5] IFrame commands/events: https://jitsi.github.io/handbook/docs/dev-guide/dev-guide-iframe-commands/ and https://jitsi.github.io/handbook/docs/dev-guide/dev-guide-iframe-events/
-- [R6] Jitsi server plugin source: https://github.com/jitsi/jitsi-meet/tree/master/resources/prosody-plugins (notably `mod_muc_lobby_rooms.lua`, `mod_token_verification.lua`, token affiliation / wait-for-host modules as present in pinned release); token docs https://github.com/jitsi/lib-jitsi-meet/blob/master/doc/tokens.md
-- [R7] Community extensions: https://jitsi.github.io/handbook/docs/community/third-party-software/ (review third-party plugin compatibility and trust independently)
-- [R8] Jitsi architecture: https://jitsi.github.io/handbook/docs/architecture/
-- [R9] Jitsi security and E2EE: https://jitsi.org/security/ and https://jitsi.org/e2ee-in-jitsi/
-- [R10] Scalable deployment and TURN: https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-scalable/ and https://jitsi.github.io/handbook/docs/devops-guide/turn/
 - [R11] Docker installation and Compose dependency semantics: https://docs.docker.com/engine/install/ and https://docs.docker.com/compose/how-tos/startup-order/
 - [R12] OWASP password storage and session guidance: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html and https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
 - [R13] RFC 5545 iCalendar: https://www.rfc-editor.org/rfc/rfc5545
-- [R14] Jitsi source/license: https://github.com/jitsi/jitsi-meet and https://github.com/jitsi/docker-jitsi-meet/blob/master/LICENSE
 - [R15] Specimen supplied API reference: https://specimen.ariaashrafi.com/sign-in and https://specimen.ariaashrafi.com/api/v1/openapi.json ; authenticated schema/actual brand tokens not retrieved in this specification.
 - Internal continuity: prior Chartaab PageSplice, PostCairn and CharWeave specifications use Specimen token snapshots, semantic mapping, no private key in public builds; CharMeet follows that approach.
 
 | Decision | Proposed default / validation required |
 |---|---|
 | Name/repo | CharMeet / `chartaab/charmeet`; availability/trademark not checked |
-| Upstream Jitsi integration | Pin coherent stable release; prove custom admission extension against real hooks; no unverified claims of stock JWT/lobby sufficiency |
+| Upstream media integration | Pin coherent stable release; prove custom admission extension against real hooks; no unverified claims of stock JWT/lobby sufficiency |
 | Hostless entry | Wait until host starts; logged-in invitees then direct; grace after host disconnect. Confirm policy with Chartaab if pre-host invitee conferencing desired |
 | Admin scope | Manage accounts/policies and emergency terminate, no automatic private room entry |
 | Public guests | Permitted by default via opaque link and host approval; admin can require sign-in, anonymous ban evasion limitation documented |
@@ -1123,4 +1112,4 @@ Primary references (review against pinned release at implementation; no claim of
 | Capacity | Proposed pilot resources and performance targets, not benchmarks or guarantees |
 | License | Proposed Apache-2.0; review all component licenses and trademark/asset rights |
 
-**Final implementation requirement:** a user must be able to deploy CharMeet from the released repository with `docker compose up --build -d`, create the first admin through the documented CLI, then manage accounts and meetings entirely via the web URL. Registered and invited users may enter an active meeting directly, everyone else must wait for an authorized host, and neither direct media URLs nor malicious signaling clients may bypass those rules. This Markdown is the design and engineering specification, not already working Compose artifacts. Do not mark P0 complete until the code, actual Jitsi integration, security tests, DNS/TURN paths, source builds and recovery procedures pass the documented acceptance gates.
+**Final implementation requirement:** a user must be able to deploy CharMeet from the released repository with `docker compose up --build -d`, create the first admin through the documented CLI, then manage accounts and meetings entirely via the web URL. Registered and invited users may enter an active meeting directly, everyone else must wait for an authorized host, and neither direct media URLs nor malicious signaling clients may bypass those rules. This Markdown is the design and engineering specification, not already working Compose artifacts. Do not mark P0 complete until the code, actual media integration, security tests, DNS/TURN paths, source builds and recovery procedures pass the documented acceptance gates.

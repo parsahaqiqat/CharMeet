@@ -1,4 +1,13 @@
 const persian: Record<string, string> = {
+  'Accounts': 'حساب‌ها', 'Search accounts': 'جست‌وجوی حساب‌ها', 'Search': 'جست‌وجو',
+  'No matching accounts.': 'حسابی پیدا نشد.', 'Disabled': 'غیرفعال',
+  'Confirm new password': 'تأیید گذرواژهٔ جدید', 'Confirm temporary password': 'تأیید گذرواژهٔ موقت',
+  'Passwords do not match.': 'گذرواژه‌ها یکسان نیستند.',
+  'Choose a new password and verify your current password.': 'گذرواژهٔ فعلی را بررسی کنید و گذرواژه‌ای تازه انتخاب کنید.',
+  'Set a temporary password': 'تعیین گذرواژهٔ موقت', 'Save temporary password': 'ذخیرهٔ گذرواژهٔ موقت', 'Cancel': 'انصراف',
+  'The temporary password expires after 72 hours. The account must choose a new password at its next sign-in.': 'گذرواژهٔ موقت پس از ۷۲ ساعت منقضی می‌شود. صاحب حساب باید در ورود بعدی گذرواژه‌ای جدید انتخاب کند.',
+  'Temporary password saved. Existing sessions were revoked.': 'گذرواژهٔ موقت ذخیره و نشست‌های موجود لغو شدند.',
+  'This reset signs you out of your administrator account.': 'این بازنشانی شما را از حساب مدیر خارج می‌کند.',
   'Two-factor authentication': 'احراز هویت دومرحله‌ای',
   'Two-factor authentication is enabled': 'احراز هویت دومرحله‌ای فعال است',
   'Administrator MFA reset': 'احراز هویت چندمرحله‌ای مدیر بازنشانی شد',

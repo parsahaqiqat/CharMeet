@@ -12,6 +12,13 @@ const adminPassword = randomBytes(24).toString('base64url')
 const user = `member-${tag}`
 const temporaryPassword = randomBytes(24).toString('base64url')
 const memberPassword = randomBytes(24).toString('base64url')
+const nextMemberPassword = randomBytes(24).toString('base64url')
+const memberReset = randomBytes(24).toString('base64url')
+const adminReset = randomBytes(24).toString('base64url')
+const peerAdmin = `peeradmin-${tag}`
+const peerTemporary = randomBytes(24).toString('base64url')
+const peerReset = randomBytes(24).toString('base64url')
+const nextAdminPassword = randomBytes(24).toString('base64url')
 
 function assertTestTarget() {
   const target = new URL(origin)
@@ -29,7 +36,27 @@ async function signIn(page: Page, name: string, password: string) {
 
 async function assertTheme(page: Page, dark = false) {
   await expect(page.locator('body')).toHaveCSS('background-color', dark ? 'rgb(18, 19, 22)' : 'rgb(255, 255, 255)')
+  await expect(page.getByRole('main')).not.toContainText(/jitsi/i)
+  await expect(page).toHaveTitle('CharMeet')
   expect(await page.locator('body').evaluate(node => getComputedStyle(node).getPropertyValue('--cm-primary').trim())).toBe('#ff5b23')
+}
+
+async function fillPasswordChange(page: Page, current: string, next: string) {
+  await page.getByLabel('Current password', { exact: true }).fill(current)
+  await page.getByLabel('New password', { exact: true }).fill(next)
+  await page.getByLabel('Confirm new password', { exact: true }).fill(next)
+  await page.getByRole('button', { name: 'Save password' }).click()
+}
+
+async function resetFromAdmin(page: Page, username: string, password: string) {
+  await page.getByRole('searchbox', { name: 'Search accounts' }).fill(username)
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  const target = page.locator('.account-row').filter({ has: page.getByText(username, { exact: true }) })
+  await target.getByRole('button', { name: 'Reset password' }).click()
+  const resetForm = target.locator('form')
+  await resetForm.getByLabel('Temporary password', { exact: true }).fill(password)
+  await resetForm.getByLabel('Confirm temporary password', { exact: true }).fill(password)
+  await resetForm.getByRole('button', { name: 'Save temporary password' }).click()
 }
 
 test.beforeAll(() => {
@@ -62,7 +89,7 @@ test('portal, authorization, account lifecycle and upstream-disabled media', asy
   await page.getByLabel('Verification code').fill(new TOTP({ secret }).generate())
   await page.getByRole('button', { name: 'Confirm setup' }).click()
   await expect(page.getByRole('heading', { name: 'Recovery codes' })).toBeVisible()
-  const recovery = await page.locator('.recovery code').first().textContent()
+  const [recovery, secondRecovery] = await page.locator('.recovery code').allTextContents()
   await page.getByRole('button', { name: 'Continue to workspace' }).click()
   await expect(page.getByRole('heading', { name: 'Meeting overview' })).toBeVisible()
   expect((await request.post('/api/v1/meetings', { headers: csrf, data: {} })).status()).toBe(401)
@@ -109,9 +136,7 @@ test('portal, authorization, account lifecycle and upstream-disabled media', asy
   await signIn(member, user, temporaryPassword)
   await expect(member.getByRole('heading', { name: 'Change password' })).toBeVisible()
   expect((await member.request.get(endpoint)).status()).toBe(403)
-  await member.getByLabel('Current password').fill(temporaryPassword)
-  await member.getByLabel('New password').fill(memberPassword)
-  await member.getByRole('button', { name: 'Save password' }).click()
+  await fillPasswordChange(member, temporaryPassword, memberPassword)
   await expect(member.getByRole('heading', { name: 'Meeting overview' })).toBeVisible()
   await member.getByRole('button', { name: 'Your invitations' }).click()
   await expect(member.getByRole('link', { name: /Private planning session/ })).toBeVisible()
@@ -119,6 +144,34 @@ test('portal, authorization, account lifecycle and upstream-disabled media', asy
   expect((await member.request.get('/api/v1/admin/users')).status()).toBe(403)
   expect(await (await member.request.get(`/api/v1/join/${oldSlug}`)).json()).toMatchObject({ title: 'Private planning session', decision: 'WAIT_FOR_HOST' })
 
+  const memberId = (await (await member.request.get('/api/v1/auth/me')).json()).account.id
+  expect((await member.request.post(`/api/v1/admin/users/${memberId}/reset-password`, { headers: csrf, data: { password: memberReset } })).status()).toBe(403)
+  const secondSession = await browser.newPage({ baseURL: origin })
+  await signIn(secondSession, user, memberPassword)
+  await expect(secondSession.getByRole('heading', { name: 'Meeting overview' })).toBeVisible()
+  await member.goto('/settings')
+  await expect(member.getByRole('heading', { name: 'Change password' })).toBeVisible()
+  await member.getByLabel('Current password', { exact: true }).fill(memberPassword)
+  await member.getByLabel('New password', { exact: true }).fill(nextMemberPassword)
+  await member.getByLabel('Confirm new password', { exact: true }).fill(memberPassword)
+  await member.getByRole('button', { name: 'Save password' }).click()
+  await expect(member.getByRole('alert')).toContainText('Passwords do not match.')
+  await fillPasswordChange(member, memberPassword, nextMemberPassword)
+  await expect(member.getByText('Password updated.', { exact: true })).toBeVisible()
+  expect((await secondSession.request.get(endpoint)).status()).toBe(401)
+  expect((await member.request.get(endpoint)).ok()).toBe(true)
+  await secondSession.close()
+
+  const joinPath = new URL(oldLink).pathname
+  for (const dark of [false, true]) {
+    await page.evaluate(mode => localStorage.setItem('charmeet-theme', mode ? 'dark' : 'light'), dark)
+    for (const path of ['/home', '/calendar', '/settings', '/admin', '/meetings/new', detailPage, detailPage + '/edit', joinPath, joinPath + '/wait', joinPath + '/live', '/missing']) {
+      await page.goto(path)
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
+      await assertTheme(page, dark)
+    }
+  }
+  await page.evaluate(() => localStorage.setItem('charmeet-theme', 'light'))
   await page.goto('/calendar')
   await assertTheme(page)
   await page.getByRole('button', { name: 'All', exact: true }).click()
@@ -170,7 +223,7 @@ test('portal, authorization, account lifecycle and upstream-disabled media', asy
   await accountRow.getByRole('button', { name: 'Disable meeting creation' }).click()
   await expect(accountRow.getByRole('button', { name: 'Enable meeting creation' })).toBeVisible()
   expect((await member.request.get(endpoint)).status()).toBe(401)
-  await signIn(member, user, memberPassword)
+  await signIn(member, user, nextMemberPassword)
   await expect(member.getByRole('heading', { name: 'Meeting overview' })).toBeVisible()
   await expect(member.getByRole('link', { name: 'New meeting' })).toHaveCount(0)
   expect((await member.request.post('/api/v1/meetings', {
@@ -182,13 +235,26 @@ test('portal, authorization, account lifecycle and upstream-disabled media', asy
   const guestPage = await browser.newPage({ baseURL: origin })
   await guestPage.goto(newLink)
   await expect(guestPage.getByRole('heading', { name: 'Meeting details' })).toBeVisible()
+  await guestPage.evaluate(() => localStorage.setItem('charmeet-theme', 'dark'))
+  await guestPage.goto('/login')
+  await expect(guestPage.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await assertTheme(guestPage, true)
   await guestPage.close()
   page.once('dialog', dialog => dialog.accept())
   await page.getByRole('button', { name: 'Cancel meeting' }).click()
   await expect(page.getByText('Canceled meetings remain visible in your history.')).toBeVisible()
   await page.goto('/admin')
-  await page.locator('.account-row').filter({ hasText: user }).getByRole('button', { name: 'Disable' }).click()
-  await expect(page.locator('.account-row').filter({ hasText: user }).getByRole('button', { name: 'Enable' })).toBeVisible()
+  await resetFromAdmin(page, user, memberReset)
+  await expect(page.getByText('Temporary password saved. Existing sessions were revoked.')).toBeVisible()
+  expect((await member.request.get(endpoint)).status()).toBe(401)
+  await signIn(member, user, nextMemberPassword)
+  await expect(member.getByRole('alert')).toContainText('The credentials were not accepted.')
+  await signIn(member, user, memberReset)
+  await expect(member.getByRole('heading', { name: 'Change password' })).toBeVisible()
+  await fillPasswordChange(member, memberReset, memberPassword)
+  await expect(member.getByRole('heading', { name: 'Meeting overview' })).toBeVisible()
+  await page.locator('.account-row').filter({ hasText: user }).getByRole('button', { name: 'Disable', exact: true }).click()
+  await expect(page.locator('.account-row').filter({ hasText: user }).getByRole('button', { name: 'Enable', exact: true })).toBeVisible()
   expect((await member.request.get(endpoint)).status()).toBe(401)
   await member.close()
 
@@ -197,8 +263,28 @@ test('portal, authorization, account lifecycle and upstream-disabled media', asy
   await page.getByLabel('Verification code').fill(recovery!)
   await page.getByRole('button', { name: 'Verify and sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Meeting overview' })).toBeVisible()
+  await page.goto('/admin')
+  expect((await page.request.post('/api/v1/admin/users', {
+    headers: csrf, data: { username: peerAdmin, displayName: 'Peer administrator', email: `${peerAdmin}@example.org`, password: peerTemporary, role: 'admin' },
+  })).ok()).toBe(true)
+  await resetFromAdmin(page, peerAdmin, peerReset)
+  await expect(page.getByText('Temporary password saved. Existing sessions were revoked.')).toBeVisible()
+  const peerSession = await browser.newPage({ baseURL: origin })
+  await signIn(peerSession, peerAdmin, peerReset)
+  await expect(peerSession.getByRole('heading', { name: 'Change password' })).toBeVisible()
+  expect((await peerSession.request.get('/api/v1/admin/users')).status()).toBe(403)
+  await peerSession.close()
+  await resetFromAdmin(page, admin, adminReset)
+  await expect(page).toHaveURL(/\/login$/)
+  expect((await page.request.get('/api/v1/admin/users')).status()).toBe(401)
+  await signIn(page, admin, adminReset)
+  await page.getByLabel('Verification code').fill(secondRecovery!)
+  await page.getByRole('button', { name: 'Verify and sign in' }).click()
+  await expect(page.getByRole('heading', { name: 'Change password' })).toBeVisible()
+  await fillPasswordChange(page, adminReset, nextAdminPassword)
+  await expect(page.getByRole('heading', { name: 'Meeting overview' })).toBeVisible()
   execFileSync('docker', ['compose', '-p', project, 'exec', '-T', 'api', 'charmeet', 'admin', 'recover-mfa', '--username', admin, '--confirm', admin])
   expect((await page.request.get('/api/v1/admin/users')).status()).toBe(401)
-  await signIn(page, admin, adminPassword)
+  await signIn(page, admin, nextAdminPassword)
   await expect(page.getByRole('heading', { name: 'Set up two-factor authentication' })).toBeVisible()
 })

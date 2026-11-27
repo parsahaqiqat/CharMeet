@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { ArrowRight, KeyRound, ShieldCheck, UserPlus } from 'lucide-react'
 import type { Account, ManagedAccount } from '../../../packages/contracts/meetings'
 import { api, useLoad } from './client'
@@ -52,6 +52,26 @@ export function Login({ account, onAccount }: { account: Account | null; onAccou
   </div>
 }
 
+function NewPasswordFields({ temporary = false }: { temporary?: boolean }) {
+  const { t } = usePreferences()
+  const hint = useId()
+  return <>
+    <label>{t(temporary ? 'Temporary password' : 'New password')}
+      <input name="password" type="password" autoComplete="new-password" required minLength={14} maxLength={128} aria-describedby={hint}/>
+    </label>
+    <label>{t(temporary ? 'Confirm temporary password' : 'Confirm new password')}
+      <input name="confirmation" type="password" autoComplete="new-password" required minLength={14} maxLength={128}/>
+    </label>
+    <p id={hint} className="fine muted">{t('Use at least 14 characters.')}</p>
+  </>
+}
+
+function confirmedPassword(form: FormData) {
+  const value = form.get('password')
+  if (typeof value !== 'string' || value !== form.get('confirmation')) throw new Error('Passwords do not match.')
+  return value
+}
+
 function PasswordForm({ onAccount }: { onAccount: ChangeAccount }) {
   const { t } = usePreferences()
   const action = useAction()
@@ -59,8 +79,10 @@ function PasswordForm({ onAccount }: { onAccount: ChangeAccount }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     const form = fields(event)
     const element = event.currentTarget
+    setSaved(false)
     void action.run(async () => {
-      const result = await api<{ account: Account }>('/auth/password/change', 'POST', { current: form.get('current'), password: form.get('password') })
+      const password = confirmedPassword(form)
+      const result = await api<{ account: Account }>('/auth/password/change', 'POST', { current: form.get('current'), password })
       element.reset()
       setSaved(true)
       onAccount(result.account)
@@ -68,10 +90,9 @@ function PasswordForm({ onAccount }: { onAccount: ChangeAccount }) {
   }
   return <form className="stack" onSubmit={submit}>
     <label>{t('Current password')}<input name="current" type="password" autoComplete="current-password" required maxLength={128}/></label>
-    <label>{t('New password')}<input name="password" type="password" autoComplete="new-password" required minLength={14} maxLength={128} aria-describedby="password-hint"/></label>
-    <p id="password-hint" className="fine muted">{t('Use at least 14 characters.')}</p>
+    <NewPasswordFields/>
     {action.error && <Notice error>{action.error}</Notice>}
-    {saved && !action.error && <Notice>Password updated.</Notice>}
+    {saved && <Notice>Password updated.</Notice>}
     <button className="button primary" disabled={action.busy}>{t('Save password')}</button>
   </form>
 }
@@ -152,9 +173,12 @@ export function Settings({ account, onAccount }: { account: Account; onAccount: 
           {profileSaved && <Notice>Profile updated.</Notice>}
           <button className="button secondary" disabled={profile.busy}>{t('Save profile')}</button>
         </form>
-        <PasswordForm onAccount={next => { onAccount(next); sessions.reload() }}/>
       </section>
     </div>
+    <section className="panel stack narrow">
+      <h2>{t('Change password')}</h2>
+      <PasswordForm onAccount={next => { onAccount(next); sessions.reload() }}/>
+    </section>
     <section className="panel stack">
       <h2>{t('Two-factor authentication')}</h2>
       {account.mfaEnabled ? <span className="status positive">{t('Two-factor authentication is enabled')}</span> :
@@ -201,11 +225,14 @@ const auditLabel: Record<string, string> = {
   'meeting.rotate-link': 'Meeting link rotated',
 }
 
-export function Admin() {
+export function Admin({ account }: { account: Account }) {
   const { t, language } = usePreferences()
+  const [search, setSearch] = useState('')
+  const [searchInput, setSearchInput] = useState('')
   const [cursors, setCursors] = useState<string[]>([])
   const cursor = cursors.at(-1)
-  const accounts = useLoad<{ accounts: ManagedAccount[]; next: string | null }>(`/admin/users${cursor ? `?after=${cursor}` : ''}`)
+  const query = new URLSearchParams({ q: search, ...(cursor ? { after: cursor } : {}) })
+  const accounts = useLoad<{ accounts: ManagedAccount[]; next: string | null }>(`/admin/users?${query}`)
   const service = useLoad<{ database: string }>('/admin/health')
   const policy = useLoad<{ version: number; allowGuests: boolean }>('/admin/settings')
   const savePolicy = useAction()
@@ -213,13 +240,32 @@ export function Admin() {
   const create = useAction()
   const manage = useAction()
   const [resetId, setResetId] = useState<string | null>(null)
+  const reset = useAction()
+  const [resetDone, setResetDone] = useState(false)
+
+  function resetPassword(event: FormEvent<HTMLFormElement>, target: ManagedAccount) {
+    const form = fields(event)
+    setResetDone(false)
+    void reset.run(async () => {
+      await api(`/admin/users/${target.id}/reset-password`, 'POST', { password: confirmedPassword(form) })
+      if (target.id === account.id) {
+        location.replace('/login')
+        return
+      }
+      setResetId(null)
+      setResetDone(true)
+      audit.reload()
+    })
+  }
   function provision(event: FormEvent<HTMLFormElement>) {
     const values = fields(event)
     const form = event.currentTarget
     void create.run(async () => {
       await api('/admin/users', 'POST', Object.fromEntries(values))
       form.reset()
+      setSearch('')
       setCursors([])
+      setSearchInput('')
       accounts.reload()
       audit.reload()
     })
@@ -275,24 +321,47 @@ export function Admin() {
         </div>)}
       </section>
     </div>
-    <section className="panel stack"><h2>{t('Members')}</h2>
+    <section className="panel stack"><h2>{t('Accounts')}</h2>
+      <form className="actions account-search" onSubmit={event => {
+        event.preventDefault()
+        setResetId(null)
+        setResetDone(false)
+        setCursors([])
+        setSearch(searchInput.trim())
+      }}>
+        <label>{t('Search accounts')}<input name="search" type="search" maxLength={254} value={searchInput} onChange={event => setSearchInput(event.target.value)}/></label>
+        <button className="button secondary" disabled={reset.busy}>{t('Search')}</button>
+      </form>
+      {resetDone && <Notice>Temporary password saved. Existing sessions were revoked.</Notice>}
+      {accounts.data?.accounts.length === 0 && <p className="muted">{t('No matching accounts.')}</p>}
       {(accounts.error || manage.error) && <Notice error>{accounts.error || manage.error}</Notice>}
       {!accounts.data && !accounts.error && <Loading/>}
       {accounts.data?.accounts.map(user => <div key={user.id} className="account-row">
-        <span><b><bdi>{user.displayName}</bdi></b><small className="muted"><bdi>{user.username}</bdi> · {t(user.role === 'admin' ? 'Administrator' : 'Member')}</small></span>
+        <span><b><bdi>{user.displayName}</bdi></b><small className="muted"><bdi>{user.username}</bdi> · {t(user.role === 'admin' ? 'Administrator' : 'Member')} · {t(user.status === 'active' ? 'Active' : 'Disabled')}</small></span>
         <div className="actions">
-          {user.role === 'member' && <button className="button secondary" disabled={manage.busy} onClick={() => changeAccount(user, 'meeting-creation', { enabled: !user.canCreateMeetings })}>{t(user.canCreateMeetings ? 'Disable meeting creation' : 'Enable meeting creation')}</button>}
-          <button className="button secondary" disabled={manage.busy} onClick={() => changeAccount(user, user.status === 'active' ? 'disable' : 'enable')}>{t(user.status === 'active' ? 'Disable' : 'Enable')}</button>
-          <button className="button secondary" onClick={() => setResetId(resetId === user.id ? null : user.id)}><KeyRound size={16}/>{t('Reset password')}</button>
+          {user.role === 'member' && <button className="button secondary" disabled={manage.busy || reset.busy} onClick={() => changeAccount(user, 'meeting-creation', { enabled: !user.canCreateMeetings })}>{t(user.canCreateMeetings ? 'Disable meeting creation' : 'Enable meeting creation')}</button>}
+          <button className="button secondary" disabled={manage.busy || reset.busy} onClick={() => changeAccount(user, user.status === 'active' ? 'disable' : 'enable')}>{t(user.status === 'active' ? 'Disable' : 'Enable')}</button>
+          <button className="button secondary" disabled={manage.busy || reset.busy} aria-expanded={resetId === user.id} onClick={() => {
+            reset.clearError()
+            setResetDone(false)
+            setResetId(resetId === user.id ? null : user.id)
+          }}><KeyRound size={16}/>{t('Reset password')}</button>
         </div>
-        {resetId === user.id && <form className="action-form" onSubmit={event => changeAccount(user, 'reset-password', { password: fields(event).get('password') })}>
-          <label>{t('Temporary password')}<input name="password" type="password" autoComplete="new-password" required minLength={14} maxLength={128}/></label>
-          <button className="button primary" disabled={manage.busy}>{t('Save password')}</button>
+        {resetId === user.id && <form className="reset-form stack" onSubmit={event => resetPassword(event, user)}>
+          <h3>{t('Set a temporary password')} <bdi>{user.username}</bdi></h3>
+          <p className="muted">{t('The temporary password expires after 72 hours. The account must choose a new password at its next sign-in.')}</p>
+          {user.id === account.id && <Notice>This reset signs you out of your administrator account.</Notice>}
+          <NewPasswordFields temporary/>
+          {reset.error && <Notice error>{reset.error}</Notice>}
+          <div className="actions">
+            <button className="button primary" disabled={reset.busy}>{t('Save temporary password')}</button>
+            <button className="button quiet" type="button" disabled={reset.busy} onClick={() => setResetId(null)}>{t('Cancel')}</button>
+          </div>
         </form>}
       </div>)}
       <div className="actions">
-        {cursors.length > 0 && <button className="button secondary" onClick={() => setCursors(cursors.slice(0, -1))}>{t('Previous')}</button>}
-        {accounts.data?.next && <button className="button secondary" onClick={() => setCursors([...cursors, accounts.data!.next!])}>{t('Next')}</button>}
+        {cursors.length > 0 && <button className="button secondary" disabled={reset.busy} onClick={() => { setResetId(null); setResetDone(false); setCursors(cursors.slice(0, -1)) }}>{t('Previous')}</button>}
+        {accounts.data?.next && <button className="button secondary" disabled={reset.busy} onClick={() => { setResetId(null); setResetDone(false); setCursors([...cursors, accounts.data!.next!]) }}>{t('Next')}</button>}
       </div>
     </section>
   </div>

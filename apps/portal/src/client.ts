@@ -19,18 +19,20 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
 
 export function useLoad<T>(path: string) {
   const [revision, setRevision] = useState(0)
-  const [state, setState] = useState<{ data?: T; error?: string }>({})
+  const [state, setState] = useState<{ path: string; data?: T; error?: string }>()
   const reload = useCallback(() => setRevision(value => value + 1), [])
-  const replace = useCallback((data: T) => setState({ data }), [])
+  const replace = useCallback((data: T) => setState({ path, data }), [path])
   useEffect(() => {
     if (!path) return
     const controller = new AbortController()
-    api<T>(path, 'GET', undefined, controller.signal).then(data => setState({ data }), error => {
-      if (!controller.signal.aborted) setState({ error: error.message })
+    api<T>(path, 'GET', undefined, controller.signal).then(data => {
+      if (!controller.signal.aborted) setState({ path, data })
+    }, error => {
+      if (!controller.signal.aborted) setState({ path, error: error.message })
     })
     return () => controller.abort()
   }, [path, revision])
-  return { ...state, reload, replace }
+  return { ...(state?.path === path ? state : undefined), reload, replace }
 }
 
 export async function allMeetings(signal: AbortSignal) {

@@ -8,7 +8,7 @@ import { chromium } from '@playwright/test'
 const origin = 'https://localhost:8791'
 const withBridge = process.argv.includes('--with-bridge')
 const room = 'occ-' + randomBytes(16).toString('hex')
-const project = 'charmeet-jitsi-proof-' + randomBytes(4).toString('hex')
+const project = 'charmeet-conference-proof-' + randomBytes(4).toString('hex')
 const secret = () => randomBytes(32).toString('hex')
 const environment = {
   ...process.env,
@@ -20,7 +20,7 @@ const environment = {
 
 function docker(args, { silent = false, capture = false } = {}) {
   return new Promise((resolve, reject) => {
-    const process = spawn('docker', ['compose', '--progress', 'quiet', '-f', 'jitsi/proof/compose.yaml', '-p', project, ...args], {
+    const process = spawn('docker', ['compose', '--progress', 'quiet', '-f', 'conferencing/proof/compose.yaml', '-p', project, ...args], {
       env: environment, stdio: capture ? ['ignore', 'pipe', 'ignore'] : silent ? 'ignore' : 'inherit',
     })
     let stdout = ''
@@ -28,7 +28,7 @@ function docker(args, { silent = false, capture = false } = {}) {
     process.on('error', reject)
     process.on('close', code => {
       if (code === 0) resolve(stdout)
-      else reject(new Error(`Jitsi proof Compose command failed with status ${code}: ${args[0]}`))
+      else reject(new Error(`conferencing proof Compose command failed with status ${code}: ${args[0]}`))
     })
   })
 }
@@ -63,7 +63,7 @@ async function ready() {
     if (await localReady('/config.js') && await localReady('/http-bind')) return
     await wait(750)
   }
-  throw new Error('Jitsi web or BOSH did not become ready.')
+  throw new Error('conference web or BOSH did not become ready.')
 }
 
 async function conference(browser, { jwt, roomName = room } = {}) {
@@ -152,7 +152,7 @@ async function assertJoined(page, role) {
     await page.waitForFunction(() => window.proof.joined && window.proof.role, undefined, { timeout: 25000 })
   } catch {
     const state = await page.evaluate(() => window.proof)
-    throw new Error(`Jitsi client did not join as ${role}: ${JSON.stringify(state)}`)
+    throw new Error(`Conference client did not join as ${role}: ${JSON.stringify(state)}`)
   }
   assert.equal(await page.evaluate(() => window.proof.role), role)
 }
@@ -211,16 +211,16 @@ try {
   })
   await assertRejected(browser, { jwt: token('proof-invitee') }, 'waiting-for-owner')
   await assertRejected(browser, { jwt: token('proof-owner'), roomName: 'occ-' + randomBytes(16).toString('hex') }, 'invalid-focus-request')
-  console.log('Jitsi focus policy passed: invitee waits for organizer and the room scope is enforced.')
+  console.log('Conference admission passed: invitee waits for organizer and the room scope is enforced.')
   if (withBridge) {
     const host = await conference(browser, { jwt: token('proof-owner') })
     await assertJoined(host, 'moderator')
     const invitee = await conference(browser, { jwt: token('proof-invitee') })
     await assertJoined(invitee, 'participant')
     await invitee.waitForFunction(() => window.proofApi.getNumberOfParticipants() === 2)
-    console.log('Two independent Jitsi clients joined with distinct organizer and participant roles.')
+    console.log('Two independent conference clients joined with distinct organizer and participant roles.')
     await assertBridgeMedia(host, invitee)
-    console.log('The participant received synthetic audio and decoded video through the Jitsi bridge.')
+    console.log('The participant received synthetic audio and decoded video through the media bridge.')
   }
 } catch (error) {
   console.error(error.message)

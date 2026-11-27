@@ -1,4 +1,4 @@
-name: charmeet-jitsi-proof
+name: charmeet-conference-proof
 
 services:
   web:
@@ -36,18 +36,18 @@ services:
       ENABLE_TRANSCRIPTIONS: "0"
       ENABLE_AV_MODERATION: "0"
       JWT_APP_ID: charmeet-proof
-      JWT_APP_SECRET: ${CHARMEET_PROOF_JWT_SECRET:?run pnpm test:jitsi-proof}
+      JWT_APP_SECRET: ${CHARMEET_PROOF_JWT_SECRET:?run pnpm test:conference}
       JWT_ALLOW_EMPTY: "0"
       JWT_SIGN_TYPE: HS256
       JWT_ACCEPTED_ISSUERS: charmeet-proof
       JWT_ACCEPTED_AUDIENCES: charmeet-proof
       JWT_ENABLE_DOMAIN_VERIFICATION: "1"
-      JICOFO_AUTH_PASSWORD: ${CHARMEET_PROOF_FOCUS_PASSWORD:?run pnpm test:jitsi-proof}
-      JVB_AUTH_PASSWORD: ${CHARMEET_PROOF_BRIDGE_PASSWORD:?run pnpm test:jitsi-proof}
+      JICOFO_AUTH_PASSWORD: ${CHARMEET_PROOF_FOCUS_PASSWORD:?run pnpm test:conference}
+      JVB_AUTH_PASSWORD: ${CHARMEET_PROOF_BRIDGE_PASSWORD:?run pnpm test:conference}
       PROSODY_LOG_LEVEL: warn
       XMPP_MODULES: charmeet_proof
       XMPP_MUC_MODULES: charmeet_proof
-      CHARMEET_PROOF_ROOM: ${CHARMEET_PROOF_ROOM:?run pnpm test:jitsi-proof}
+      CHARMEET_PROOF_ROOM: ${CHARMEET_PROOF_ROOM:?run pnpm test:conference}
     volumes:
       - ./mod_charmeet_proof.lua:/prosody-plugins-custom/mod_charmeet_proof.lua:ro
     networks:
@@ -60,13 +60,13 @@ services:
       ENABLE_AUTO_OWNER: "0"
       ENABLE_AUTH: "1"
       AUTH_TYPE: jwt
-      JICOFO_AUTH_PASSWORD: ${CHARMEET_PROOF_FOCUS_PASSWORD:?run pnpm test:jitsi-proof}
+      JICOFO_AUTH_PASSWORD: ${CHARMEET_PROOF_FOCUS_PASSWORD:?run pnpm test:conference}
     depends_on: [prosody]
 
   jvb:
     image: ghcr.io/jitsi/jvb:stable-11509-1@sha256:79c74d79b9cacdf52399492da792fe3ee2b736525db5d2b03625be6a3dc9e964
     environment:
-      JVB_AUTH_PASSWORD: ${CHARMEET_PROOF_BRIDGE_PASSWORD:?run pnpm test:jitsi-proof}
+      JVB_AUTH_PASSWORD: ${CHARMEET_PROOF_BRIDGE_PASSWORD:?run pnpm test:conference}
       JVB_ADVERTISE_IPS: 127.0.0.1
     ports:
       - "127.0.0.1:10000:10000/udp"

@@ -1,6 +1,6 @@
 # CharMeet
 
-CharMeet is a self-hosted meeting workspace built by Chartaab. The current development build supports workspace accounts, meeting links, scheduling, invitations, and calendar export. The architecture calls for Jitsi Meet as the conferencing engine. Live rooms, guest admission, and moderator controls are still in development.
+CharMeet is a self-hosted meeting workspace built by Chartaab. The current development build supports workspace accounts, meeting links, scheduling, invitations, and calendar export. Live rooms, guest admission, and moderator controls are still in development.
 
 ## Run the development build
 
@@ -19,8 +19,8 @@ The default gateway binds to the local machine. PostgreSQL and the API have no p
 
 - **Overview** lists upcoming meetings, invitations, and history. Create an instant meeting link or schedule a meeting in an IANA time zone.
 - **Meeting details** lets organizers reschedule, manage invitations and co-hosts, rotate links, cancel meetings, and download an iCalendar file. Guests who open a link see minimal meeting information.
-- **Calendar** lists scheduled meetings in the browser’s time zone. **Settings** controls appearance, language, display name, password, optional member MFA, and sessions.
-- **Administration** provisions accounts, resets passwords, disables or re-enables accounts, manages who can create meetings and whether guests can join across the workspace, and shows recent audit events and service health.
+- **Calendar** lists scheduled meetings in the browser’s time zone. **Settings → Change password** lets each user update their password with their current password. Settings also controls appearance, language, profile, optional member MFA, and sessions.
+- **Administration → Accounts** lets administrators search for any account and set a temporary password, including for other administrators. Resets revoke existing sessions and require a new password at the next sign-in. Administration also provisions accounts, disables or re-enables accounts, manages who can create meetings and whether guests can join across the workspace, and shows recent audit events and service health.
 
 ## Develop and verify
 
@@ -37,7 +37,7 @@ pnpm exec playwright install chromium
 pnpm test:integration
 ```
 
-Use the dedicated verification project for the browser suite. Shut down another Compose project serving port 8787 first. The browser suite creates synthetic users and meetings in the verification database. It uses a synthetic capture stream to exercise the preview interface. The [Jitsi proof](jitsi/proof/README.md) runs separately against pinned images.
+Use the dedicated verification project for the browser suite. Shut down another Compose project serving port 8787 first. The browser suite creates synthetic users and meetings in the verification database. It uses a synthetic capture stream to exercise the preview interface. The [conferencing proof](conferencing/proof/README.md) runs separately against pinned images.
 
 Run `pnpm dev` for hot reload against the running local gateway. Open <http://127.0.0.1:5173>.
 

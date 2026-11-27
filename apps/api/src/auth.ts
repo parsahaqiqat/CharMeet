@@ -65,7 +65,9 @@ export function toAccount(user: User): Account {
   }
 }
 
-function toManagedAccount(user: User): ManagedAccount {
+type ManagedUserRow = Pick<User, 'id' | 'username' | 'email' | 'display_name' | 'role' | 'status' | 'can_create_meetings'>
+
+function toManagedAccount(user: ManagedUserRow): ManagedAccount {
   return { id: user.id, displayName: user.display_name, username: user.username, role: user.role, canCreateMeetings: user.can_create_meetings, email: user.email, status: user.status }
 }
 
@@ -275,8 +277,12 @@ export async function createAccount(value: { username: string; email: string; di
   }
 }
 
-export async function managedAccounts(after: string | null) {
-  const { rows } = await db.query<User>('SELECT * FROM users WHERE ($1::uuid IS NULL OR id>$1) ORDER BY id LIMIT 51', [after])
+export async function managedAccounts(after: string | null, search: string) {
+  const { rows } = await db.query<ManagedUserRow>(`
+    SELECT id, username, email, display_name, role, status, can_create_meetings
+    FROM users WHERE ($1::uuid IS NULL OR id>$1)
+      AND ($2='' OR strpos(username, lower($2))>0 OR strpos(lower(display_name), lower($2))>0 OR strpos(email, lower($2))>0)
+    ORDER BY id LIMIT 51`, [after, search])
   const accounts = rows.slice(0, 50).map(toManagedAccount)
   return { accounts, next: rows.length > 50 ? accounts.at(-1)!.id : null }
 }

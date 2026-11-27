@@ -15,7 +15,7 @@
     "test:integration": "playwright test",
     "design:validate": "node packages/specimen/validate.mjs",
     "design:sync": "node packages/specimen/sync.mjs",
-    "test:jitsi-proof": "node jitsi/proof/run.mjs"
+    "test:conference": "node conferencing/proof/run.mjs"
   },
   "type": "module",
   "dependencies": {

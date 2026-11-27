@@ -72,7 +72,7 @@ export function useAction() {
     catch (failure) { setError(failure instanceof Error ? failure.message : 'The request could not be completed.') }
     finally { setBusy(false) }
   }
-  return { busy, error, run }
+  return { busy, error, run, clearError: () => setError('') }
 }
 
 export function fields(event: FormEvent<HTMLFormElement>) {

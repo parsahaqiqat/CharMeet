@@ -172,8 +172,17 @@ input[type="checkbox"] { inline-size: var(--icon-medium); block-size: var(--icon
 .search-field > svg { position: absolute; inset-inline-start: var(--space-3); inset-block-start: calc((var(--layout-target) - var(--icon-medium)) / 2); color: var(--cm-muted); }
 .search-field input { padding-inline-start: var(--space-10); }
 .account-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); border-block-end: 1px solid var(--cm-border); }
-.action-form { display: flex; flex-wrap: wrap; flex-basis: 100%; align-items: flex-end; gap: var(--space-2); }
-.action-form .button { align-self: flex-end; }
+.account-search { align-items: flex-end; }
+.account-search label { flex: 1 1 calc(var(--layout-sidebar) * .75); max-inline-size: var(--layout-measure); }
+.account-search .button { align-self: flex-end; }
+.reset-form {
+  flex-basis: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--radius-medium);
+  background: var(--cm-surface-raised);
+}
+.reset-form label { max-inline-size: var(--layout-measure); }
 .date-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-start: var(--space-2); }
 .description { white-space: pre-wrap; margin-block-start: var(--space-4); }
 .join-layout { max-inline-size: var(--layout-measure); margin-inline: auto; padding: clamp(var(--space-4), 4vw, var(--space-10)); }

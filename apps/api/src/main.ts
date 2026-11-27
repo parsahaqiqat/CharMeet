@@ -94,7 +94,8 @@ class Api {
   @Get('admin/users')
   async accounts(@Req() request: FastifyRequest) {
     await requireAdmin(request)
-    return managedAccounts(after(request))
+    const search = parse(z.string().trim().max(254).optional(), (request.query as Record<string, unknown>).q)
+    return managedAccounts(after(request), search ?? '')
   }
 
   @Post('admin/users')
@@ -272,7 +273,7 @@ await app.register(fastifyRateLimit, {
   keyGenerator: request => {
     const address = request.headers['x-charmeet-client-ip']
     const ip = typeof address === 'string' ? address : request.ip
-    return sensitive(request) ? `auth:${ip}` : `api:${ip}`
+    return sensitive(request) ? `auth:${request.routeOptions.url}:${ip}` : `api:${ip}`
   },
 })
 app.useGlobalFilters({

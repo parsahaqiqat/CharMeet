@@ -60,7 +60,7 @@ function App() {
   else if (path === '/meetings/new') content = account.canCreateMeetings ? <MeetingForm/> : <Notice error>Meeting creation is disabled for your account.</Notice>
   else if (detail?.[1]) content = <MeetingDetail id={detail[1]} edit={Boolean(detail[2])}/>
   else if (path === '/settings') content = <Settings account={account} onAccount={setAccount}/>
-  else if (path === '/admin' && account.role === 'admin') content = <Admin/>
+  else if (path === '/admin' && account.role === 'admin') content = <Admin account={account}/>
   else content = <div className="stack"><h1>{t('Page not found')}</h1><a className="button secondary" href="/home">{t('Return home')}</a></div>
   return <Shell account={account} path={path}>{content}</Shell>
 }
