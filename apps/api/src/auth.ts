@@ -252,12 +252,19 @@ export async function revokeSession(session: Session, id: string, reply: Fastify
   return { ok: true }
 }
 
-export type AdminActor = Pick<Session, 'id' | 'session_id'>
+export type AdminActor = Pick<Session, 'id' | 'session_id'> | {
+  id: string; grantId: string; accessDigest: string; permission: 'admin:accounts:manage' | 'admin:policy:write'
+}
 
 export async function lockAdmin(connection: PoolClient, actor: AdminActor | null) {
   await connection.query("SELECT pg_advisory_xact_lock(hashtext('charmeet:account-administration'))")
   if (actor) {
-    const result = await connection.query(`
+    const result = 'grantId' in actor ? await connection.query(`
+      SELECT u.id FROM users u JOIN mcp_grants g ON g.user_id=u.id JOIN mcp_tokens t ON t.grant_id=g.id
+      WHERE u.id=$1 AND g.id=$2 AND u.role='admin' AND u.status='active' AND NOT u.must_change_password
+        AND g.policy_version=u.policy_version AND g.revoked_at IS NULL AND g.expires_at>now()
+        AND $3=ANY(g.scopes) AND t.access_digest=$4 AND t.access_expires_at>now()
+      FOR UPDATE OF u FOR SHARE OF g,t`, [actor.id, actor.grantId, actor.permission, actor.accessDigest]) : await connection.query(`
       SELECT u.id FROM users u JOIN sessions s ON s.user_id=u.id
       WHERE u.id=$1 AND s.id=$2 AND u.role='admin' AND u.status='active' AND NOT u.must_change_password
         AND s.revoked_at IS NULL AND s.expires_at>now() AND s.last_seen_at>now()-interval '30 minutes'

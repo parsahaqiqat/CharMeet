@@ -15,6 +15,7 @@ import {
 } from './auth'
 import { db } from './db'
 import { origin, parse } from './input'
+import { McpRoutes, mcpExternalPost } from './mcp/routes'
 import { getWorkspacePolicy, updateWorkspacePolicy } from './policy'
 import { changeMeeting, changeMember, createMeeting, findDirectory, joinContext, listMeetings, meetingDetail, startMeeting, updateMeeting } from './meetings'
 
@@ -250,12 +251,12 @@ class Api {
   }
 }
 
-@Module({ controllers: [Api] })
+@Module({ controllers: [Api, McpRoutes] })
 class App {}
 
 async function checkDatabase() {
   const { rows } = await db.query<{ version: string }>('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1')
-  if (rows[0]?.version !== '003_account_lifetimes.sql') throw new Error('Database schema does not match this build')
+  if (rows[0]?.version !== '004_mcp_oauth.sql') throw new Error('Database schema does not match this build')
 }
 
 await checkDatabase()
@@ -270,6 +271,13 @@ const sensitive = (request: FastifyRequest) =>
   request.method === 'POST' && (request.url.split('?')[0] ?? '').startsWith('/api/v1/auth/')
 adapter.addHook('onRequest', async (request, reply) => {
   reply.headers({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Request-ID': request.id })
+  if (request.method === 'POST' && mcpExternalPost.has(request.url.split('?')[0] ?? '')) {
+    if (request.headers.origin && request.headers.origin !== origin) {
+      return reply.code(403).send({ error: 'invalid_origin' })
+    }
+    return
+  }
+  if (request.url === '/mcp' && request.method === 'DELETE') return
   if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
     if (request.headers.origin !== origin || request.headers['x-charmeet-csrf'] !== '1') {
       return reply.code(403).send({ code: 'CSRF_REJECTED', message: 'This request must originate from CharMeet.', requestId: request.id })

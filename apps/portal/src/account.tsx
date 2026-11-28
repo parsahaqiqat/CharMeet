@@ -3,11 +3,16 @@ import { ArrowRight, KeyRound, ShieldCheck, UserPlus } from 'lucide-react'
 import type { Account, ManagedAccount } from '../../../packages/contracts/meetings'
 import { api, useLoad } from './client'
 import { BrandCard, Loading, Notice, PublicHeader, fields, useAction, usePreferences } from './ui'
+import { McpConnections } from './mcp'
 import type { Language, Theme } from './i18n'
 
 type ChangeAccount = (account: Account) => void
 
 function returnFromLogin() {
+  if (location.pathname === '/connect/mcp' && location.search) {
+    location.replace(location.pathname + location.search)
+    return
+  }
   const next = new URLSearchParams(location.search).get('next')
   location.replace(next && /^\/m\/[A-Za-z0-9_-]{22}(?:\/(?:wait|live))?$/.test(next) ? next : '/home')
 }
@@ -216,6 +221,7 @@ export function Settings({ account, onAccount }: { account: Account; onAccount: 
         <button className="button secondary" onClick={() => { setMfaDisabled(false); setEnrollingMfa(true) }}>{t('Set up two-factor authentication')}</button>}
       {mfaDisabled && <Notice>Two-factor authentication was turned off. Other sessions were signed out.</Notice>}
     </section>
+    <McpConnections/>
     <section className="panel stack">
       <h2>{t('Sessions')}</h2>
       {sessions.error && <Notice error>{sessions.error}</Notice>}
@@ -248,6 +254,9 @@ const auditLabel: Record<string, string> = {
   'admin.meeting-create-revoke': 'Meeting creation disabled',
   'account.mfa-enable': 'Two-factor authentication enabled',
   'account.mfa-disable': 'Two-factor authentication turned off',
+  'mcp.connection-approved': 'MCP connection approved',
+  'mcp.connection-revoked': 'MCP connection revoked',
+  'mcp.refresh-reuse': 'MCP connection revoked after token reuse',
   'account.recovery-code': 'Recovery code used',
   'operator.sessions-revoke': 'Administrator sessions revoked',
   'operator.mfa-recovery': 'Administrator MFA reset',

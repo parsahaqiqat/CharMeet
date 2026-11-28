@@ -13,7 +13,7 @@ export function adminCommand(...args: string[]) {
 }
 
 export function prepareWorkspace(username: string, password: string) {
-  if (project !== 'charmeet-verification' || !['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname)) {
+  if (!['charmeet-verification', 'charmeet-mcp-verification'].includes(project) || !['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname)) {
     throw new Error('Run against the local charmeet-verification Compose project.')
   }
   // The browser suites share the loopback source address. Give each its own

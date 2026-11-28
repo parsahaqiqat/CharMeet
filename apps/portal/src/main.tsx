@@ -4,6 +4,7 @@ import { CalendarDays, LayoutGrid, LogOut, Settings2, ShieldCheck } from 'lucide
 import type { Account } from '../../../packages/contracts/meetings'
 import { Admin, Login, Settings } from './account'
 import { api, useLoad } from './client'
+import { McpConsent } from './mcp'
 import { Calendar, Home, Join, MeetingDetail, MeetingForm } from './meetings'
 import { Brand, Loading, MobileNavigation, Notice, PreferencesProvider, PublicHeader, useAction, usePreferences } from './ui'
 import '../../../packages/specimen/snapshot/tokens.css'
@@ -59,6 +60,7 @@ function App() {
   else if (path === '/calendar') content = <Calendar canCreate={account.canCreateMeetings}/>
   else if (path === '/meetings/new') content = account.canCreateMeetings ? <MeetingForm/> : <Notice error>Meeting creation is disabled for your account.</Notice>
   else if (detail?.[1]) content = <MeetingDetail id={detail[1]} edit={Boolean(detail[2])}/>
+  else if (path === '/connect/mcp') content = <McpConsent/>
   else if (path === '/settings') content = <Settings account={account} onAccount={setAccount}/>
   else if (path === '/admin' && account.role === 'admin') content = <Admin account={account}/>
   else content = <div className="stack"><h1>{t('Page not found')}</h1><a className="button secondary" href="/home">{t('Return home')}</a></div>

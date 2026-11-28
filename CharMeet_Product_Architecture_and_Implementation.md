@@ -420,6 +420,8 @@ State changes use optimistic `version` for user edits and row lock or serializab
 
 ## 9. REST API, events and administrative CLI
 
+The [MCP integration guide](docs/mcp.md) describes the Dockerized endpoint, OAuth consent, and the delegated scopes for clients.
+
 ### 9.1 Conventions
 
 Base `/api/v1`; JSON; OpenAPI generated from validated DTOs; same-origin browser use; explicit CSRF protection on mutation endpoints, secure sessions, no permissive CORS. Pagination with bounded limit and stable cursor; consistent UTC ISO-8601 dates; timezone explicit. Errors use stable machine code, HTTP status and safe message (e.g. `MEETING_NOT_FOUND`, `WAIT_FOR_HOST`, `INVITATION_REVOKED`, `LOBBY_REQUIRED`, `POLICY_DENIED`, `CONFLICT`, `RATE_LIMITED`), correlation ID. Do not distinguish private resource existence for unauthorized lookup. Send `Cache-Control: no-store` for sessions, join and lobby responses. Mutations with retriable external effects accept `Idempotency-Key` scoped by actor/resource and request hash; conflict if body differs. Audit successful and denied high-risk operations without leaking content.

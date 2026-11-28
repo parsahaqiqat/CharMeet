@@ -106,9 +106,13 @@ export async function changeMeeting(user: string, id: string, action: 'cancel' |
   })
 }
 
-export async function changeMember(user: string, id: string, memberId: string, role: 'invitee' | 'cohost', remove: boolean) {
+export async function changeMember(user: string, id: string, memberId: string, role: 'invitee' | 'cohost', remove: boolean, preserveOtherRole = false) {
   return transaction(async connection => {
     const { meeting, occurrenceId } = await ownerMeeting(connection, user, id)
+    const otherMembers = role === 'invitee' ? meeting.cohostIds : meeting.inviteeIds
+    if (!remove && preserveOtherRole && otherMembers?.includes(memberId)) {
+      throw new ConflictException('Remove the existing meeting role before assigning a different role.')
+    }
     if (memberId === user) throw denied()
     const inviteeIds = (meeting.inviteeIds ?? []).filter(member => member !== memberId)
     const cohostIds = (meeting.cohostIds ?? []).filter(member => member !== memberId)

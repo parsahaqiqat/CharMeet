@@ -14,7 +14,7 @@
     defer
   }
 
-  @api path /api /api/*
+  @api path /api /api/* /mcp /oauth/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/* /.well-known/oauth-authorization-server
   handle @api {
     reverse_proxy api:3000 {
       header_up X-CharMeet-Client-IP {remote_host}
