@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, NotFoundException, ServiceUnava
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { evaluateJoin, validateSchedule, type Meeting, type MeetingInput } from '../../../packages/contracts/meetings'
-import { audit, db, transaction } from './db'
+import { audit, db, transaction, type TransactionGuard } from './db'
 import { denied } from './input'
 
 type MeetingRow = Omit<Meeting, 'startAt' | 'endAt'> & { startAt: Date | null; endAt: Date | null; occurrenceId: string }
@@ -34,6 +34,17 @@ export async function meetingDetail(user: string, id: string, connection?: PoolC
   return { meeting, occurrenceId: row.occurrenceId }
 }
 
+export async function listMeetingMembers(user: string, id: string) {
+  const { rows } = await db.query<{ id: string | null; displayName: string | null }>(`
+    SELECT u.id,u.display_name AS "displayName" FROM ${tables}
+    LEFT JOIN meeting_members assigned ON assigned.occurrence_id=o.id AND assigned.revoked_at IS NULL AND assigned.role<>'owner'
+    LEFT JOIN users u ON u.id=assigned.user_id
+    WHERE m.id=$2 AND member.role IN ('owner','cohost')
+    ORDER BY u.id`, [user, id])
+  if (!rows.length) throw new NotFoundException()
+  return { members: rows[0]!.id ? rows : [] }
+}
+
 async function ownerMeeting(connection: PoolClient, user: string, id: string) {
   const actor = await connection.query("SELECT id FROM users WHERE id=$1 AND status='active' FOR SHARE", [user])
   if (!actor.rowCount) throw denied()
@@ -54,13 +65,14 @@ async function replaceMembers(connection: PoolClient, occurrenceId: string, owne
     ON CONFLICT(occurrence_id,user_id) DO UPDATE SET role=excluded.role,revoked_at=NULL`, [occurrenceId, ids, [...cohosts]])
 }
 
-function requireSchedule(input: MeetingInput) {
+function requireSchedule(input: Parameters<typeof validateSchedule>[0]) {
   if (!validateSchedule(input)) throw new BadRequestException('Scheduled meetings need an end time after their start time.')
 }
 
-export async function createMeeting(user: string, input: MeetingInput) {
+export async function createMeeting(user: string, input: MeetingInput, authorize?: TransactionGuard) {
   requireSchedule(input)
   return transaction(async connection => {
+    await authorize?.(connection)
     const owner = await connection.query("SELECT id FROM users WHERE id=$1 AND status='active' AND can_create_meetings FOR SHARE", [user])
     if (!owner.rowCount) throw denied()
     const { rows: [row] } = await connection.query<{ id: string }>(
@@ -77,23 +89,26 @@ export async function createMeeting(user: string, input: MeetingInput) {
   })
 }
 
-export async function updateMeeting(user: string, id: string, version: number, input: MeetingInput) {
+export async function updateMeeting(user: string, id: string, version: number,
+  input: MeetingInput | Omit<MeetingInput, 'inviteeIds' | 'cohostIds'>, authorize?: TransactionGuard) {
   requireSchedule(input)
   return transaction(async connection => {
+    await authorize?.(connection)
     const { meeting, occurrenceId } = await ownerMeeting(connection, user, id)
     if (meeting.version !== version) throw new ConflictException('This meeting changed. Reload it before saving.')
     await connection.query('UPDATE meetings SET title=$2,description=$3,kind=$4,time_zone=$5,allow_guests=$6,version=version+1 WHERE id=$1',
       [id, input.title, input.description, input.kind, input.timeZone, input.allowGuests])
     await connection.query('UPDATE meeting_occurrences SET scheduled_start=$2,scheduled_end=$3,generation=generation+1 WHERE id=$1',
       [occurrenceId, input.startAt, input.endAt])
-    await replaceMembers(connection, occurrenceId, user, input)
+    if ('inviteeIds' in input) await replaceMembers(connection, occurrenceId, user, input)
     await audit(connection, user, 'meeting.update', id)
     return (await meetingDetail(user, id, connection)).meeting
   })
 }
 
-export async function changeMeeting(user: string, id: string, action: 'cancel' | 'rotate-link') {
+export async function changeMeeting(user: string, id: string, action: 'cancel' | 'rotate-link', authorize?: TransactionGuard) {
   return transaction(async connection => {
+    await authorize?.(connection)
     const { occurrenceId } = await ownerMeeting(connection, user, id)
     if (action === 'cancel') {
       await connection.query("UPDATE meeting_occurrences SET status='canceled',generation=generation+1 WHERE id=$1", [occurrenceId])
@@ -106,8 +121,9 @@ export async function changeMeeting(user: string, id: string, action: 'cancel' |
   })
 }
 
-export async function changeMember(user: string, id: string, memberId: string, role: 'invitee' | 'cohost', remove: boolean, preserveOtherRole = false) {
+export async function changeMember(user: string, id: string, memberId: string, role: 'invitee' | 'cohost', remove: boolean, preserveOtherRole = false, authorize?: TransactionGuard) {
   return transaction(async connection => {
+    await authorize?.(connection)
     const { meeting, occurrenceId } = await ownerMeeting(connection, user, id)
     const otherMembers = role === 'invitee' ? meeting.cohostIds : meeting.inviteeIds
     if (!remove && preserveOtherRole && otherMembers?.includes(memberId)) {

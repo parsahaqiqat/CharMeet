@@ -16,7 +16,7 @@ Use [the installation instructions](../README.md#install-and-run-locally) to cre
 
 1. Add a remote **Streamable HTTP** server named **CharMeet** in your MCP host. Enter the MCP URL and select **Connect** or **Authenticate**.
 2. Complete sign-in in the CharMeet browser window. Enter a second factor if enabled. Users with a temporary password must change it before authorizing a connection.
-3. Verify the client name and callback host. All permissions start unchecked. Select the access that this client needs and click **Approve selected access**. For a read-only setup, select only read permissions. **Deny access** returns to the client without a grant.
+3. Verify the client name, your signed-in username, and the full return address. Use **Switch account** to sign in as a different CharMeet user while keeping the same connection request. All permissions start unchecked. Select the access that this client needs and click **Approve selected access**. For a read-only setup, select only read permissions. **Deny access** returns to the client without a grant.
 4. Return to the client and list tools. Start by asking it to list your meetings if you allowed meeting reads. Use **Settings → MCP connections** in CharMeet to see or revoke the connection. To change its permissions, revoke it and authorize it again from the client.
 
 For example, Claude Code supports this remote server configuration:
@@ -31,28 +31,31 @@ The server implements MCP protocol version 2025-11-25. Clients need OAuth author
 
 ## Available permissions
 
-| Permission | Tools |
+| Permission | MCP tools |
 | --- | --- |
-| `profile:read` | Read your CharMeet profile |
-| `meetings:read` | List and read accessible meetings and check meeting links |
-| `calendar:read` | Export accessible scheduled meetings as iCalendar |
-| `directory:read` | Search the active member directory |
-| `meetings:create` | Create instant and scheduled meeting records |
-| `meetings:edit` | Edit meeting details using the current version |
-| `meetings:cancel` | Cancel meetings you own |
-| `meetings:rotate` | Replace links for meetings you own |
-| `invitations:manage` | Add and remove invitations for meetings you own |
-| `cohosts:manage` | Add and remove co-hosts for meetings you own |
-| `admin:accounts:read` | List and search workspace accounts |
-| `admin:accounts:manage` | Enable and disable accounts and change meeting creation permissions |
-| `admin:policy:read` | Read the workspace guest policy |
-| `admin:policy:write` | Update the workspace guest policy using the current version |
-| `admin:audit:read` | Read recent workspace audit events |
-| `admin:health:read` | Check workspace service status |
+| `profile:read` | `get_profile` |
+| `profile:write` | `update_profile` changes your display name |
+| `meetings:read` | `list_meetings`, `get_meeting`, `check_meeting_link` |
+| `meeting-members:read` | `list_meeting_members` lists invitee and co-host names |
+| `calendar:read` | `export_calendar_file` exports scheduled meetings as iCalendar |
+| `directory:read` | `search_members` |
+| `meetings:create` | `create_meeting` creates instant or scheduled meeting records |
+| `meetings:edit` | `edit_meeting` takes the current meeting version |
+| `meetings:cancel` | `cancel_meeting` |
+| `meetings:rotate` | `rotate_meeting_link` |
+| `invitations:manage` | `manage_invitation` adds or removes invitations |
+| `cohosts:manage` | `manage_cohost` adds or removes co-hosts |
+| `admin:accounts:read` | `list_workspace_accounts` |
+| `admin:accounts:manage` | `set_account_status` enables or disables accounts |
+| `admin:permissions:write` | `set_meeting_creation_permission` |
+| `admin:policy:read` | `get_workspace_policy` |
+| `admin:policy:write` | `update_workspace_policy` takes the current policy version |
+| `admin:audit:read` | `list_audit_activity` |
+| `admin:health:read` | `get_service_status` |
 
-Administrator scopes require an active administrator account. Meeting creation also requires the account’s normal creation permission. Ownership and access checks still apply to each meeting. Meeting write tools return the record ID, status, and version. Use the corresponding read permission when the client also needs to retrieve details.
+The consent page offers only permissions available to the signed-in account and requested by the client. Existing account-management connections can still enable or disable accounts. Reauthorize and select **Change who can create meetings** to delegate that operation. Administrator scopes require an active administrator account. Meeting creation also requires the account’s normal creation permission. Meeting details and calendar exports require meeting access. Listing invitee and co-host names requires meeting ownership or co-host access. A known link can be checked for its public join status. Editing, canceling, rotating links, and managing invitations or co-hosts require ownership. Workspace administration does not grant access to private meetings. Meeting write tools return the record ID, status, and version. Use the corresponding read permission when the client also needs to retrieve details.
 
-Sign-in, changing credentials, authenticator and recovery-code management, and MCP consent stay in the browser. Live rooms and lobby operations remain pending in the product.
+Account provisioning, password changes and resets, authenticator and recovery codes, browser sessions, and MCP connection management stay in CharMeet’s account interfaces. Live rooms and lobby operations remain pending in the product.
 
 ## Model instructions and verification
 

@@ -19,6 +19,8 @@ export const db = new pg.Pool({
   max: 12,
 })
 
+export type TransactionGuard = (connection: PoolClient) => Promise<void>
+
 export async function transaction<T>(run: (connection: PoolClient) => Promise<T>) {
   const connection = await db.connect()
   try {

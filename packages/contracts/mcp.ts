@@ -1,6 +1,8 @@
 export const mcpPermissions = {
   'profile:read': 'Read your profile',
+  'profile:write': 'Change your display name',
   'meetings:read': 'Read your meetings and links',
+  'meeting-members:read': 'Read invitee and co-host names',
   'calendar:read': 'Export your meeting calendar files',
   'directory:read': 'Search the member directory',
   'meetings:create': 'Create meetings',
@@ -10,7 +12,8 @@ export const mcpPermissions = {
   'invitations:manage': 'Manage invitations for meetings you own',
   'cohosts:manage': 'Manage co-hosts for meetings you own',
   'admin:accounts:read': 'Read workspace accounts',
-  'admin:accounts:manage': 'Enable or disable accounts and change meeting creation permissions',
+  'admin:accounts:manage': 'Enable or disable workspace accounts',
+  'admin:permissions:write': 'Change who can create meetings',
   'admin:policy:read': 'Read workspace guest policy',
   'admin:policy:write': 'Change workspace guest policy',
   'admin:audit:read': 'Read workspace audit activity',

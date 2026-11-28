@@ -17,7 +17,7 @@ import { db } from './db'
 import { origin, parse } from './input'
 import { McpRoutes, mcpExternalPost } from './mcp/routes'
 import { getWorkspacePolicy, updateWorkspacePolicy } from './policy'
-import { changeMeeting, changeMember, createMeeting, findDirectory, joinContext, listMeetings, meetingDetail, startMeeting, updateMeeting } from './meetings'
+import { changeMeeting, changeMember, createMeeting, findDirectory, joinContext, listMeetingMembers, listMeetings, meetingDetail, startMeeting, updateMeeting } from './meetings'
 
 const code = z.strictObject({
   code: z.string().trim().min(6).max(16).transform(value =>
@@ -201,11 +201,7 @@ class Api {
 
   @Get('meetings/:id/members')
   async meetingMembers(@Req() request: FastifyRequest) {
-    const { meeting, occurrenceId } = await meetingDetail((await requireSession(request)).id, id(request))
-    if (meeting.role === 'invitee') throw new NotFoundException()
-    const { rows } = await db.query(`SELECT u.id,u.display_name AS "displayName" FROM meeting_members m
-      JOIN users u ON u.id=m.user_id WHERE m.occurrence_id=$1 AND m.revoked_at IS NULL AND m.role<>'owner'`, [occurrenceId])
-    return { members: rows }
+    return listMeetingMembers((await requireSession(request)).id, id(request))
   }
 
   @Get('meetings/:id/invitations')

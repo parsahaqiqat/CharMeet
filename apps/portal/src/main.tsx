@@ -54,13 +54,13 @@ function App() {
   if (join?.[1]) return <Join slugValue={join[1]} signedIn={Boolean(account && !account.nextStep)}/>
   if (auth.error) return <div className="public-layout"><PublicHeader/><main id="main" className="join-layout stack"><Notice error>{auth.error}</Notice><button className="button secondary" onClick={() => location.reload()}>{t('Try again')}</button></main></div>
   if (!auth.data) return <div className="public-layout"><PublicHeader/><main id="main" className="join-layout"><Loading/></main></div>
-  if (account?.nextStep || !account) return <Login account={account} onAccount={setAccount}/>
+  if (account?.nextStep || !account) return <Login account={account} onAccount={setAccount} mcp={path === '/connect/mcp'}/>
   let content: ReactNode
   if (path === '/home' || path === '/login') content = <Home canCreate={account.canCreateMeetings}/>
   else if (path === '/calendar') content = <Calendar canCreate={account.canCreateMeetings}/>
   else if (path === '/meetings/new') content = account.canCreateMeetings ? <MeetingForm/> : <Notice error>Meeting creation is disabled for your account.</Notice>
   else if (detail?.[1]) content = <MeetingDetail id={detail[1]} edit={Boolean(detail[2])}/>
-  else if (path === '/connect/mcp') content = <McpConsent/>
+  else if (path === '/connect/mcp') content = <McpConsent username={account.username}/>
   else if (path === '/settings') content = <Settings account={account} onAccount={setAccount}/>
   else if (path === '/admin' && account.role === 'admin') content = <Admin account={account}/>
   else content = <div className="stack"><h1>{t('Page not found')}</h1><a className="button secondary" href="/home">{t('Return home')}</a></div>

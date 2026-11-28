@@ -17,7 +17,7 @@ function returnFromLogin() {
   location.replace(next && /^\/m\/[A-Za-z0-9_-]{22}(?:\/(?:wait|live))?$/.test(next) ? next : '/home')
 }
 
-export function Login({ account, onAccount }: { account: Account | null; onAccount: ChangeAccount }) {
+export function Login({ account, onAccount, mcp }: { account: Account | null; onAccount: ChangeAccount; mcp: boolean }) {
   const { t } = usePreferences()
   const [mfa, setMfa] = useState(false)
   const action = useAction()
@@ -43,7 +43,7 @@ export function Login({ account, onAccount }: { account: Account | null; onAccou
         </div> :
           <form key={String(mfa)} className="stack" onSubmit={submit}>
             <div><h1>{t(mfa ? 'Verification code' : 'Sign in')}</h1>
-              <p className="muted">{t(mfa ? 'Enter a code from your authenticator or use a recovery code.' : 'Enter your account details.')}</p>
+              <p className="muted">{t(mfa ? 'Enter a code from your authenticator or use a recovery code.' : mcp ? 'Sign in to CharMeet to review this MCP connection request.' : 'Enter your account details.')}</p>
             </div>
             {mfa ? <label>{t('Verification code')}<input name="code" autoComplete="one-time-code" dir="ltr" required minLength={6} maxLength={16}/></label> :
               <>

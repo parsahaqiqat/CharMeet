@@ -4,13 +4,13 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { z } from 'zod'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { McpScope } from '../../../../packages/contracts/mcp'
-import { calendarFile, meetingInput, slug, uuid, type Meeting } from '../../../../packages/contracts/meetings'
-import { managedAccounts, setAccountStatus, setCreationPermission } from '../auth'
+import { calendarFile, displayName, meetingInput, slug, uuid, type Meeting } from '../../../../packages/contracts/meetings'
+import { changeProfile, managedAccounts, setAccountStatus, setCreationPermission } from '../auth'
 import { db } from '../db'
 import { origin } from '../input'
-import { changeMeeting, changeMember, createMeeting, findDirectory, joinContext, listMeetings, meetingDetail, updateMeeting } from '../meetings'
+import { changeMeeting, changeMember, createMeeting, findDirectory, joinContext, listMeetingMembers, listMeetings, meetingDetail, updateMeeting } from '../meetings'
 import { getWorkspacePolicy, updateWorkspacePolicy } from '../policy'
-import { authenticateMcp, challengeHeader, resource } from './oauth'
+import { authenticateMcp, authorizeMcpWrite, challengeHeader, resource, type McpAuthorization } from './oauth'
 
 const meetingFields = meetingInput.omit({ inviteeIds: true, cohostIds: true })
 const idInput = z.strictObject({ id: uuid })
@@ -25,12 +25,12 @@ const instructions = [
   'After a conflict or uncertain result, re-read the affected record before retrying. Never request passwords, recovery codes, or access tokens in chat.',
 ].join(' ')
 
-type Authorization = NonNullable<Awaited<ReturnType<typeof authenticateMcp>>>
-
-function configureServer(grant: Authorization) {
+function configureServer(grant: McpAuthorization) {
   const server = new McpServer({ name: 'CharMeet', version: '0.1.0' }, { instructions })
   const user = grant.user_id
-  const admin = (permission: 'admin:accounts:manage' | 'admin:policy:write') =>
+  const authorize = (permission: McpScope) => (connection: Parameters<typeof authorizeMcpWrite>[0]) =>
+    authorizeMcpWrite(connection, grant, permission)
+  const admin = (permission: 'admin:accounts:manage' | 'admin:permissions:write' | 'admin:policy:write') =>
     ({ id: user, grantId: grant.id, accessDigest: grant.accessDigest, permission })
   function tool<T>(permission: McpScope, name: string, description: string, inputSchema: z.ZodType<T>,
     run: (input: T) => Promise<unknown>, readOnlyHint = true, destructiveHint = false) {
@@ -52,10 +52,17 @@ function configureServer(grant: Authorization) {
     const { rows: [profile] } = await db.query('SELECT id,username,display_name AS "displayName",role FROM users WHERE id=$1', [user])
     return profile ?? null
   })
+  tool('profile:write', 'update_profile', 'Change your display name.', z.strictObject({ displayName }), async input => {
+    const { account } = await changeProfile({ id: user, policy_version: grant.policy_version },
+      input.displayName, authorize('profile:write'))
+    return { displayName: account.displayName }
+  }, false)
   tool('meetings:read', 'list_meetings', 'List your meetings. Use the returned next cursor to paginate.',
     z.strictObject({ after: uuid.optional() }), ({ after }) => listMeetings(user, after ?? null))
   tool('meetings:read', 'get_meeting', 'Read a meeting you can access.',
     idInput, async ({ id }) => (await meetingDetail(user, id)).meeting)
+  tool('meeting-members:read', 'list_meeting_members', 'List invitee and co-host display names for a meeting you own or co-host.',
+    idInput, ({ id }) => listMeetingMembers(user, id))
   tool('meetings:read', 'check_meeting_link', 'Check an existing CharMeet link by its slug.',
     z.strictObject({ slug }), input => joinContext(input.slug, user))
   tool('calendar:read', 'export_calendar_file', 'Return the iCalendar content for an accessible scheduled meeting.',
@@ -66,29 +73,27 @@ function configureServer(grant: Authorization) {
   tool('directory:read', 'search_members', 'Search active workspace members by name or username.',
     z.strictObject({ query: z.string().trim().min(2).max(80) }), ({ query }) => findDirectory(query, user))
   tool('meetings:create', 'create_meeting', 'Create an instant or scheduled meeting. Invite members using the separate invitation tool.',
-    meetingFields, async input => mutation(await createMeeting(user, { ...input, inviteeIds: [], cohostIds: [] })), false)
+    meetingFields, async input => mutation(await createMeeting(user, { ...input, inviteeIds: [], cohostIds: [] }, authorize('meetings:create'))), false)
   tool('meetings:edit', 'edit_meeting', 'Update a meeting you own using its current version. Invitation and co-host assignments are preserved.',
-    meetingFields.extend({ id: uuid, version: z.number().int().positive() }), async ({ id, version, ...input }) => {
-      const { meeting } = await meetingDetail(user, id)
-      return mutation(await updateMeeting(user, id, version, { ...input, inviteeIds: meeting.inviteeIds ?? [], cohostIds: meeting.cohostIds ?? [] }))
-    }, false)
+    meetingFields.extend({ id: uuid, version: z.number().int().positive() }), async ({ id, version, ...input }) =>
+      mutation(await updateMeeting(user, id, version, input, authorize('meetings:edit'))), false)
   tool('meetings:cancel', 'cancel_meeting', 'Cancel a meeting you own. This action affects its invitees.', idInput,
-    async ({ id }) => mutation(await changeMeeting(user, id, 'cancel')), false, true)
+    async ({ id }) => mutation(await changeMeeting(user, id, 'cancel', authorize('meetings:cancel'))), false, true)
   tool('meetings:rotate', 'rotate_meeting_link', 'Replace an organizer’s link and invalidate the old one.', idInput,
-    async ({ id }) => mutation(await changeMeeting(user, id, 'rotate-link')), false, true)
+    async ({ id }) => mutation(await changeMeeting(user, id, 'rotate-link', authorize('meetings:rotate'))), false, true)
   tool('invitations:manage', 'manage_invitation', 'Add or remove an invitation for a meeting you own.', memberInput,
-    async ({ id, userId, action }) => mutation(await changeMember(user, id, userId, 'invitee', action === 'remove', true)), false, true)
+    async ({ id, userId, action }) => mutation(await changeMember(user, id, userId, 'invitee', action === 'remove', true, authorize('invitations:manage'))), false, true)
   tool('cohosts:manage', 'manage_cohost', 'Add or remove a co-host for a meeting you own.', memberInput,
-    async ({ id, userId, action }) => mutation(await changeMember(user, id, userId, 'cohost', action === 'remove', true)), false, true)
+    async ({ id, userId, action }) => mutation(await changeMember(user, id, userId, 'cohost', action === 'remove', true, authorize('cohosts:manage'))), false, true)
   tool('admin:accounts:read', 'list_workspace_accounts', 'Search or list workspace accounts using administrator access.',
     z.strictObject({ query: z.string().trim().max(254).optional(), after: uuid.optional() }),
     ({ query, after }) => managedAccounts(after ?? null, query ?? ''))
   tool('admin:accounts:manage', 'set_account_status', 'Enable or disable a workspace account.',
     idInput.extend({ status: z.enum(['active', 'disabled']) }),
     async ({ id, status }) => { await setAccountStatus(admin('admin:accounts:manage'), id, status); return { id, status } }, false, true)
-  tool('admin:accounts:manage', 'set_meeting_creation_permission', 'Change an account’s meeting creation permission.',
+  tool('admin:permissions:write', 'set_meeting_creation_permission', 'Change an account’s meeting creation permission.',
     idInput.extend({ enabled: z.boolean() }), async ({ id, enabled }) => {
-      await setCreationPermission(admin('admin:accounts:manage'), id, enabled)
+      await setCreationPermission(admin('admin:permissions:write'), id, enabled)
       return { id, enabled }
     }, false, true)
   tool('admin:policy:read', 'get_workspace_policy', 'Read the workspace-wide guest policy and its version.', empty, getWorkspacePolicy)

@@ -4,7 +4,7 @@ import { Secret, TOTP } from 'otpauth'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { PoolClient } from 'pg'
 import type { Account, ManagedAccount } from '../../../packages/contracts/meetings'
-import { audit, db, secret, transaction } from './db'
+import { audit, db, secret, transaction, type TransactionGuard } from './db'
 import { cookie, cookieName, cookieOptions, denied, isUniqueConflict, signIn } from './input'
 import { hashPassword, verifyPassword } from './passwords'
 
@@ -253,7 +253,7 @@ export async function revokeSession(session: Session, id: string, reply: Fastify
 }
 
 export type AdminActor = Pick<Session, 'id' | 'session_id'> | {
-  id: string; grantId: string; accessDigest: string; permission: 'admin:accounts:manage' | 'admin:policy:write'
+  id: string; grantId: string; accessDigest: string; permission: 'admin:accounts:manage' | 'admin:permissions:write' | 'admin:policy:write'
 }
 
 export async function lockAdmin(connection: PoolClient, actor: AdminActor | null) {
@@ -274,8 +274,9 @@ export async function lockAdmin(connection: PoolClient, actor: AdminActor | null
   }
 }
 
-export async function changeProfile(session: Session, displayName: string) {
+export async function changeProfile(session: Pick<Session, 'id' | 'policy_version'>, displayName: string, authorize?: TransactionGuard) {
   return transaction(async connection => {
+    await authorize?.(connection)
     const { rows: [changed] } = await connection.query<User>(`
       UPDATE users SET display_name=$2 WHERE id=$1 AND status='active' AND policy_version=$3 RETURNING *`,
       [session.id, displayName, session.policy_version])

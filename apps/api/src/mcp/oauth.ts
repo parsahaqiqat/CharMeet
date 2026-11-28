@@ -5,7 +5,7 @@ import { eligibleMcpScopes, mcpScopes, type McpScope } from '../../../../package
 import { uuid } from '../../../../packages/contracts/meetings'
 import { randomToken } from '../auth'
 import { audit, db, transaction } from '../db'
-import { origin } from '../input'
+import { denied, origin } from '../input'
 
 export const resource = new URL('/mcp', origin).href
 const discovery = '/.well-known/oauth-protected-resource/mcp'
@@ -53,7 +53,7 @@ function requestedScopes(value: string | undefined) {
 type Client = { id: string; name: string; redirect_uris: string[] }
 type Identity = { id: string; role: 'admin' | 'member'; can_create_meetings: boolean; policy_version: number; session_id: string }
 type Grant = {
-  id: string; client_id: string; user_id: string; scopes: McpScope[]; role: Identity['role']; can_create_meetings: boolean
+  id: string; client_id: string; user_id: string; scopes: McpScope[]; role: Identity['role']; can_create_meetings: boolean; policy_version: number
 }
 
 function allowedRedirect(value: string) {
@@ -86,7 +86,7 @@ export async function authorizationRequest(input: unknown) {
 
 export async function consentOptions(input: unknown, user: Identity) {
   const { client, requested, params } = await authorizationRequest(input)
-  return { name: client.name, redirectHost: new URL(params.redirect_uri).host,
+  return { name: client.name, redirectUri: params.redirect_uri,
     scopes: eligibleMcpScopes(user.role, user.can_create_meetings).filter(permission => !requested || requested.includes(permission)) }
 }
 
@@ -183,12 +183,24 @@ export async function authenticateMcp(header: string | undefined) {
   const token = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(header ?? '')?.[1]
   if (!token) return null
   const { rows: [grant] } = await db.query<Grant>(`
-    SELECT g.id,g.client_id,g.user_id,g.scopes,u.role,u.can_create_meetings
+    SELECT g.id,g.client_id,g.user_id,g.scopes,u.role,u.can_create_meetings,u.policy_version
     FROM mcp_tokens t JOIN mcp_grants g ON t.grant_id=g.id JOIN users u ON g.user_id=u.id
     WHERE t.access_digest=$1 AND ${activeGrant} AND t.access_expires_at>now()`, [digest(token), resource])
   if (!grant) return null
   const allowed = eligibleMcpScopes(grant.role, grant.can_create_meetings)
   return { ...grant, accessDigest: digest(token), scopes: grant.scopes.filter(permission => allowed.includes(permission)) }
+}
+
+export type McpAuthorization = NonNullable<Awaited<ReturnType<typeof authenticateMcp>>>
+
+export async function authorizeMcpWrite(connection: PoolClient, grant: McpAuthorization, permission: McpScope) {
+  const { rowCount } = await connection.query(`
+    SELECT u.id FROM mcp_tokens t JOIN mcp_grants g ON t.grant_id=g.id JOIN users u ON g.user_id=u.id
+    WHERE t.access_digest=$1 AND ${activeGrant} AND t.access_expires_at>now()
+      AND g.id=$3 AND u.id=$4 AND $5=ANY(g.scopes)
+      AND ($5<>'meetings:create' OR u.can_create_meetings)
+    FOR UPDATE OF u FOR SHARE OF g,t`, [grant.accessDigest, resource, grant.id, grant.user_id, permission])
+  if (!rowCount) throw denied()
 }
 
 export async function listConnections(user: Identity) {

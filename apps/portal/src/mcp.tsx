@@ -3,9 +3,9 @@ import { usePreferences, Loading, Notice, useAction } from './ui'
 import { api, useLoad } from './client'
 import { mcpPermissions, type McpConnection, type McpScope } from '../../../packages/contracts/mcp'
 
-type Consent = { name: string; redirectHost: string; scopes: McpScope[] }
+type Consent = { name: string; redirectUri: string; scopes: McpScope[] }
 
-export function McpConsent() {
+export function McpConsent({ username }: { username: string }) {
   const { t } = usePreferences()
   const request = useLoad<Consent>('/mcp/consent' + location.search)
   const [selection, setSelection] = useState<McpScope[]>([])
@@ -23,7 +23,9 @@ export function McpConsent() {
     {action.error && <Notice error>{action.error}</Notice>}
     {!request.data && !request.error && <Loading/>}
     {request.data && <>
-      <p><strong><bdi>{request.data.name}</bdi></strong> · <bdi>{request.data.redirectHost}</bdi></p>
+      <p><strong><bdi>{request.data.name}</bdi></strong></p>
+      <p className="muted">{t('Signed in as')} <bdi>{username}</bdi></p>
+      <p className="muted">{t('Return address')} <bdi dir="ltr">{request.data.redirectUri}</bdi></p>
       <p>{t('Choose what this client can access. Verify the return address before approving.')}</p>
       <fieldset className="stack" disabled={action.busy}>
         <legend>{t('Permissions')}</legend>
@@ -38,6 +40,10 @@ export function McpConsent() {
       <div className="actions">
         <button className="button primary" disabled={action.busy || selection.length === 0} onClick={() => decide(true)}>{t('Approve selected access')}</button>
         <button className="button secondary" disabled={action.busy} onClick={() => decide(false)}>{t('Deny access')}</button>
+        <button className="button quiet" disabled={action.busy} onClick={() => void action.run(async () => {
+          await api('/auth/logout', 'POST')
+          location.reload()
+        })}>{t('Switch account')}</button>
       </div>
     </>}
   </section>

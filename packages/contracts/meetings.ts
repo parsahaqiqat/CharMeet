@@ -53,7 +53,7 @@ export type Account = {
 }
 export type ManagedAccount = Omit<Account, 'nextStep' | 'mfaEnabled'> & { email: string; status: 'active' | 'disabled' }
 
-export function validateSchedule(input: MeetingInput) {
+export function validateSchedule(input: Pick<MeetingInput, 'kind' | 'startAt' | 'endAt'>) {
   if (input.kind === 'instant') return input.startAt === null && input.endAt === null
   return Boolean(input.startAt && input.endAt && Date.parse(input.endAt) > Date.parse(input.startAt))
 }
