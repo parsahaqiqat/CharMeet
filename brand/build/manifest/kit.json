@@ -1,0 +1,232 @@
+[
+ {
+  "collection": "screens",
+  "file": "screens/overview.png",
+  "slug": "overview",
+  "name": "Overview, dark",
+  "description": "The live meeting shows its faces and who is speaking; rows show who's coming, your role, and when it starts. Times carry their zone.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/overview-fa.png",
+  "slug": "overview-fa",
+  "name": "Overview, Persian",
+  "description": "The same overview right to left: Persian digits, the Solar Hijri date, the clipped corners and the active marker mirrored.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/schedule.png",
+  "slug": "schedule",
+  "name": "Schedule a meeting",
+  "description": "Starts at the next free half hour with a length to pick; the end follows the start; a readable time zone; invitees with roles in place.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/meeting-fa.png",
+  "slug": "meeting-fa",
+  "name": "Meeting details, Persian",
+  "description": "Start for the organizer, the link with Copy, the people and their roles, and link rotation and cancelling explained before they happen.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/cancel-fa.png",
+  "slug": "cancel-fa",
+  "name": "Cancelling, Persian",
+  "description": "A branded confirmation that names the meeting and who it affects, in Persian with Persian buttons, not the browser's dialog.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/join-guest.png",
+  "slug": "join-guest",
+  "name": "Joining as a guest",
+  "description": "Meeting details without the title, the guest's name, a camera and microphone check with device choices, and Ask to join.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/waiting-fa.png",
+  "slug": "waiting-fa",
+  "name": "The waiting room, Persian",
+  "description": "Your face is the empty card; the host has been told; how many are in and how long you've waited, announced as it changes.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/live-host.png",
+  "slug": "live-host",
+  "name": "In the call, hosting",
+  "description": "Whoever is speaking lights up orange; the waiting room sits beside the call with Let in and Deny for each person.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/calendar.png",
+  "slug": "calendar",
+  "name": "Calendar",
+  "description": "A week strip with a mark for each meeting, time-only rows for the chosen day, and the zone the times are in.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/settings-fa.png",
+  "slug": "settings-fa",
+  "name": "Settings, Persian",
+  "description": "Theme and language, the calendar (Solar Hijri or Gregorian) and a time zone, the account, two-factor, and sessions by device.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/two-factor.png",
+  "slug": "two-factor",
+  "name": "Two-factor setup",
+  "description": "A QR code beside the setup key (still a textbox), the code, and recovery codes with Copy, Download and a saved check.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/admin.png",
+  "slug": "admin",
+  "name": "Administration",
+  "description": "Accounts with a status pill and one menu per row, the guest policy, and recent changes as sentences.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/mcp-fa.png",
+  "slug": "mcp-fa",
+  "name": "MCP consent, Persian",
+  "description": "A focused page outside the workspace: who is asking, the return address, permissions grouped into read, change and administration.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/sign-in-en.png",
+  "slug": "sign-in-en",
+  "name": "Sign in",
+  "description": "The form beside a room of faces in the dark, a few talking.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/sign-in-fa.png",
+  "slug": "sign-in-fa",
+  "name": "Sign in, Persian",
+  "description": "The same page right to left, the panel on the left.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/empty.png",
+  "slug": "empty",
+  "name": "No meetings yet",
+  "description": "A first-run state that says what appears here and offers Meet now and Schedule a meeting.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "screens",
+  "file": "screens/phone-fa.png",
+  "slug": "phone-fa",
+  "name": "Phone, Persian",
+  "description": "The overview and the waiting room at 390 px, right to left, with targets of at least 44 px.",
+  "tags": [
+   "screen"
+  ]
+ },
+ {
+  "collection": "ui-kit",
+  "file": "ui/charmeet.css",
+  "slug": "charmeet-css",
+  "name": "charmeet.css",
+  "description": "The components the screens are built from, on the token export and the --cm-* names. Plain CSS with logical properties.",
+  "tags": [
+   "css"
+  ]
+ },
+ {
+  "collection": "ui-kit",
+  "file": "ui-inventory.md",
+  "slug": "ui-inventory",
+  "name": "UI inventory and audit",
+  "description": "The theme and test constraints, every screen and icon, and 50 UX problems with file and line.",
+  "tags": [
+   "audit"
+  ]
+ },
+ {
+  "collection": "fonts",
+  "file": "fonts-src/IBMPlexSans[wdth,wght].ttf",
+  "slug": "ibm-plex-sans",
+  "name": "IBM Plex Sans, variable",
+  "description": "The interface and titles in English. SIL Open Font License.",
+  "tags": [
+   "font"
+  ]
+ },
+ {
+  "collection": "fonts",
+  "file": "fonts-src/Vazirmatn[wght].ttf",
+  "slug": "vazirmatn",
+  "name": "Vazirmatn, variable",
+  "description": "Everything in Persian, titles included. SIL Open Font License.",
+  "tags": [
+   "font"
+  ]
+ },
+ {
+  "collection": "fonts",
+  "file": "fonts-src/IBMPlexMono-Regular.ttf",
+  "slug": "ibm-plex-mono-regular",
+  "name": "IBM Plex Mono Regular",
+  "description": "Links, codes, time zones. SIL Open Font License.",
+  "tags": [
+   "font"
+  ]
+ },
+ {
+  "collection": "fonts",
+  "file": "fonts-src/IBMPlexMono-Medium.ttf",
+  "slug": "ibm-plex-mono-medium",
+  "name": "IBM Plex Mono Medium",
+  "description": "Codes in fields. SIL Open Font License.",
+  "tags": [
+   "font"
+  ]
+ }
+]

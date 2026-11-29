@@ -1,0 +1,616 @@
+[
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-en.svg",
+  "slug": "logo-en",
+  "name": "Logo, English",
+  "description": "The four faces beside the name drawn in Chartaab's pen.",
+  "tags": [
+   "logo",
+   "en",
+   "color"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-en.png",
+  "slug": "logo-en-png",
+  "name": "Logo, English, PNG",
+  "description": "1600 px wide, transparent.",
+  "tags": [
+   "logo",
+   "en",
+   "color"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-en-white.svg",
+  "slug": "logo-en-white",
+  "name": "Logo, English, on dark",
+  "description": "White name; the card gets a hairline rim so it holds its edge on dark.",
+  "tags": [
+   "logo",
+   "en",
+   "white"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-en-white.png",
+  "slug": "logo-en-white-png",
+  "name": "Logo, English, on dark, PNG",
+  "description": "1600 px wide.",
+  "tags": [
+   "logo",
+   "en",
+   "white"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-en-mono.svg",
+  "slug": "logo-en-mono",
+  "name": "Logo, English, one colour",
+  "description": "One colour: the faces alone, the eyes punched through.",
+  "tags": [
+   "logo",
+   "en",
+   "mono"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-en-mono.png",
+  "slug": "logo-en-mono-png",
+  "name": "Logo, English, one colour, PNG",
+  "description": "1600 px wide, transparent.",
+  "tags": [
+   "logo",
+   "en",
+   "mono"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-fa.svg",
+  "slug": "logo-fa",
+  "name": "Logo, Persian",
+  "description": "The four faces beside the name drawn in Chartaab's pen. In Persian the card stands on the right, where a reader starts.",
+  "tags": [
+   "logo",
+   "fa",
+   "color"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-fa.png",
+  "slug": "logo-fa-png",
+  "name": "Logo, Persian, PNG",
+  "description": "1600 px wide, transparent.",
+  "tags": [
+   "logo",
+   "fa",
+   "color"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-fa-white.svg",
+  "slug": "logo-fa-white",
+  "name": "Logo, Persian, on dark",
+  "description": "White name; the card gets a hairline rim so it holds its edge on dark. In Persian the card stands on the right, where a reader starts.",
+  "tags": [
+   "logo",
+   "fa",
+   "white"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-fa-white.png",
+  "slug": "logo-fa-white-png",
+  "name": "Logo, Persian, on dark, PNG",
+  "description": "1600 px wide.",
+  "tags": [
+   "logo",
+   "fa",
+   "white"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-fa-mono.svg",
+  "slug": "logo-fa-mono",
+  "name": "Logo, Persian, one colour",
+  "description": "One colour: the faces alone, the eyes punched through. In Persian the card stands on the right, where a reader starts.",
+  "tags": [
+   "logo",
+   "fa",
+   "mono"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-fa-mono.png",
+  "slug": "logo-fa-mono-png",
+  "name": "Logo, Persian, one colour, PNG",
+  "description": "1600 px wide, transparent.",
+  "tags": [
+   "logo",
+   "fa",
+   "mono"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-stacked.svg",
+  "slug": "stacked",
+  "name": "Stacked, both names",
+  "description": "The faces above CharMeet and «چارمیت», for square spaces and anything bilingual.",
+  "tags": [
+   "logo",
+   "stacked"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-stacked.png",
+  "slug": "stacked-png",
+  "name": "Stacked, both names, PNG",
+  "description": "1200 px wide, transparent.",
+  "tags": [
+   "logo",
+   "stacked"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-stacked-white.svg",
+  "slug": "stacked-white",
+  "name": "Stacked, both names, on dark",
+  "description": "The faces above CharMeet and «چارمیت», for square spaces and anything bilingual.",
+  "tags": [
+   "logo",
+   "stacked"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-stacked-white.png",
+  "slug": "stacked-white-png",
+  "name": "Stacked, both names, on dark, PNG",
+  "description": "1200 px wide.",
+  "tags": [
+   "logo",
+   "stacked"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-wordmark-en-ink.svg",
+  "slug": "wordmark-en-ink",
+  "name": "Wordmark, English, ink",
+  "description": "The name alone. Char is Chartaab's own four letters.",
+  "tags": [
+   "logo",
+   "wordmark",
+   "en"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-wordmark-en-ink.png",
+  "slug": "wordmark-en-ink-png",
+  "name": "Wordmark, English, ink, PNG",
+  "description": "1600 px wide, transparent.",
+  "tags": [
+   "logo",
+   "wordmark",
+   "en"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-wordmark-en-white.svg",
+  "slug": "wordmark-en-white",
+  "name": "Wordmark, English, white",
+  "description": "The name alone. Char is Chartaab's own four letters.",
+  "tags": [
+   "logo",
+   "wordmark",
+   "en"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-wordmark-en-white.png",
+  "slug": "wordmark-en-white-png",
+  "name": "Wordmark, English, white, PNG",
+  "description": "1600 px wide.",
+  "tags": [
+   "logo",
+   "wordmark",
+   "en"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-wordmark-fa-ink.svg",
+  "slug": "wordmark-fa-ink",
+  "name": "Wordmark, Persian, ink",
+  "description": "The name alone. «چا» and «ر» are Chartaab's own.",
+  "tags": [
+   "logo",
+   "wordmark",
+   "fa"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-wordmark-fa-ink.png",
+  "slug": "wordmark-fa-ink-png",
+  "name": "Wordmark, Persian, ink, PNG",
+  "description": "1600 px wide, transparent.",
+  "tags": [
+   "logo",
+   "wordmark",
+   "fa"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-wordmark-fa-white.svg",
+  "slug": "wordmark-fa-white",
+  "name": "Wordmark, Persian, white",
+  "description": "The name alone. «چا» and «ر» are Chartaab's own.",
+  "tags": [
+   "logo",
+   "wordmark",
+   "fa"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-wordmark-fa-white.png",
+  "slug": "wordmark-fa-white-png",
+  "name": "Wordmark, Persian, white, PNG",
+  "description": "1600 px wide.",
+  "tags": [
+   "logo",
+   "wordmark",
+   "fa"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-endorsed-en.svg",
+  "slug": "endorsed-en",
+  "name": "With the Chartaab line, English",
+  "description": "For sign-in, the README, documents.",
+  "tags": [
+   "logo",
+   "endorsed",
+   "en"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-endorsed-en.png",
+  "slug": "endorsed-en-png",
+  "name": "With the Chartaab line, English, PNG",
+  "description": "1600 px wide, transparent.",
+  "tags": [
+   "logo",
+   "endorsed",
+   "en"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-endorsed-en-white.svg",
+  "slug": "endorsed-en-white",
+  "name": "With the Chartaab line, English, on dark",
+  "description": "For sign-in, the README, documents.",
+  "tags": [
+   "logo",
+   "endorsed",
+   "en"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-endorsed-en-white.png",
+  "slug": "endorsed-en-white-png",
+  "name": "With the Chartaab line, English, on dark, PNG",
+  "description": "1600 px wide.",
+  "tags": [
+   "logo",
+   "endorsed",
+   "en"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-endorsed-fa.svg",
+  "slug": "endorsed-fa",
+  "name": "With the Chartaab line, Persian",
+  "description": "For sign-in, the README, documents.",
+  "tags": [
+   "logo",
+   "endorsed",
+   "fa"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-endorsed-fa.png",
+  "slug": "endorsed-fa-png",
+  "name": "With the Chartaab line, Persian, PNG",
+  "description": "1600 px wide, transparent.",
+  "tags": [
+   "logo",
+   "endorsed",
+   "fa"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-endorsed-fa-white.svg",
+  "slug": "endorsed-fa-white",
+  "name": "With the Chartaab line, Persian, on dark",
+  "description": "For sign-in, the README, documents.",
+  "tags": [
+   "logo",
+   "endorsed",
+   "fa"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-endorsed-fa-white.png",
+  "slug": "endorsed-fa-white-png",
+  "name": "With the Chartaab line, Persian, on dark, PNG",
+  "description": "1600 px wide.",
+  "tags": [
+   "logo",
+   "endorsed",
+   "fa"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-clear-space.svg",
+  "slug": "clear-space",
+  "name": "Clear space",
+  "description": "Keep one face's width clear on every side.",
+  "tags": [
+   "logo",
+   "rules"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-clear-space.png",
+  "slug": "clear-space-png",
+  "name": "Clear space, PNG",
+  "description": "1600 px wide.",
+  "tags": [
+   "logo",
+   "rules"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-symbol.svg",
+  "slug": "symbol",
+  "name": "Symbol",
+  "description": "Four faces on the night card; the one speaking is orange, its mouth open.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-symbol.png",
+  "slug": "symbol-png",
+  "name": "Symbol, PNG",
+  "description": "1024 px wide, transparent.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-symbol-small.svg",
+  "slug": "symbol-small",
+  "name": "Symbol, small",
+  "description": "Straight, eyes only: for 24 to 48 px.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-symbol-small.png",
+  "slug": "symbol-small-png",
+  "name": "Symbol, small, PNG",
+  "description": "1024 px wide, transparent.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-symbol-tiny.svg",
+  "slug": "symbol-tiny",
+  "name": "Symbol, tiny",
+  "description": "Four tiles, one lit: for 16 px.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-symbol-tiny.png",
+  "slug": "symbol-tiny-png",
+  "name": "Symbol, tiny, PNG",
+  "description": "1024 px wide, transparent.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-symbol-on-dark.svg",
+  "slug": "symbol-on-dark",
+  "name": "Symbol, on dark",
+  "description": "With a hairline rim, so the card keeps its edge on dark grounds.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-symbol-on-dark.png",
+  "slug": "symbol-on-dark-png",
+  "name": "Symbol, on dark, PNG",
+  "description": "1024 px wide.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-symbol-mono.svg",
+  "slug": "symbol-mono",
+  "name": "Symbol, one colour",
+  "description": "The faces alone in ink.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-symbol-mono.png",
+  "slug": "symbol-mono-png",
+  "name": "Symbol, one colour, PNG",
+  "description": "1024 px wide, transparent.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo",
+  "file": "logo/charmeet-symbol-mono-white.svg",
+  "slug": "symbol-mono-white",
+  "name": "Symbol, one colour, white",
+  "description": "The faces alone in white.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "logo-png",
+  "file": "logo/charmeet-symbol-mono-white.png",
+  "slug": "symbol-mono-white-png",
+  "name": "Symbol, one colour, white, PNG",
+  "description": "1024 px wide.",
+  "tags": [
+   "logo",
+   "symbol"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/symbol.svg",
+  "slug": "app-symbol",
+  "name": "In-app symbol",
+  "description": "The small faces beside the name in the app (public/brand/symbol.svg).",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/favicon.svg",
+  "slug": "favicon-svg",
+  "name": "Favicon, SVG",
+  "description": "Eyes, no mouths, so it reads at 32 px.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/favicon.ico",
+  "slug": "favicon-ico",
+  "name": "Favicon, ICO",
+  "description": "16, 32 and 48 px in one file.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/apple-touch-icon.png",
+  "slug": "apple-touch-icon",
+  "name": "Apple touch icon",
+  "description": "180 px: the night card on a light tile.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/icon-512.png",
+  "slug": "pwa-512",
+  "name": "Web app icon, 512",
+  "description": "For the web app manifest.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/icon-192.png",
+  "slug": "pwa-192",
+  "name": "Web app icon, 192",
+  "description": "For the web app manifest.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/maskable-512.png",
+  "slug": "maskable-512",
+  "name": "Maskable icon, 512",
+  "description": "Everything inside the safe zone.",
+  "tags": [
+   "icon"
+  ]
+ },
+ {
+  "collection": "app-icons",
+  "file": "icons/app/site.webmanifest",
+  "slug": "webmanifest",
+  "name": "Web app manifest",
+  "description": "For public/: name, colours, icons.",
+  "tags": [
+   "icon"
+  ]
+ }
+]

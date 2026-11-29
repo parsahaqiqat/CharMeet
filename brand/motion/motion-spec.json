@@ -1,0 +1,29 @@
+{
+ "$description": "CharMeet motion. Only the loader loops. With reduced motion, show the end state.",
+ "card": "fades in over 300ms",
+ "faces": {
+  "start": "300ms",
+  "each": "340ms",
+  "stagger": "140ms",
+  "order": "reading order: in Persian start from the right"
+ },
+ "speaker": {
+  "start": "1150ms",
+  "each": "220ms",
+  "what": "the grey face crossfades to orange and its mouth opens"
+ },
+ "word": {
+  "start": "1450ms",
+  "each": "400ms"
+ },
+ "in_the_app": {
+  "speaker_change": "160ms (--motion-speak): the orange ring and the face's colour move to whoever is talking; never a pulse",
+  "admitted": "a guest's empty card fills grey over 180ms when the host lets them in, then the page moves into the call",
+  "toast": "rises 8px over 180ms, stays 6s or until its action; pauses on hover and focus",
+  "reduced_motion": "speaker changes and admission happen without movement; the loader shows four faces still, one lit"
+ },
+ "total": {
+  "logo": "2.6s",
+  "loader_loop": "1.6s"
+ }
+}

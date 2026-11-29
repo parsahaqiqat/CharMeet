@@ -1,0 +1,182 @@
+[
+{
+"svg": "logo/charmeet-en.svg",
+"png": "logo/charmeet-en.png",
+"width": 1600,
+"background": null
+},
+{
+"svg": "logo/charmeet-en-white.svg",
+"png": "logo/charmeet-en-white.png",
+"width": 1600,
+"background": "#121316"
+},
+{
+"svg": "logo/charmeet-en-mono.svg",
+"png": "logo/charmeet-en-mono.png",
+"width": 1600,
+"background": null
+},
+{
+"svg": "logo/charmeet-fa.svg",
+"png": "logo/charmeet-fa.png",
+"width": 1600,
+"background": null
+},
+{
+"svg": "logo/charmeet-fa-white.svg",
+"png": "logo/charmeet-fa-white.png",
+"width": 1600,
+"background": "#121316"
+},
+{
+"svg": "logo/charmeet-fa-mono.svg",
+"png": "logo/charmeet-fa-mono.png",
+"width": 1600,
+"background": null
+},
+{
+"svg": "logo/charmeet-stacked.svg",
+"png": "logo/charmeet-stacked.png",
+"width": 1200,
+"background": null
+},
+{
+"svg": "logo/charmeet-stacked-white.svg",
+"png": "logo/charmeet-stacked-white.png",
+"width": 1200,
+"background": "#121316"
+},
+{
+"svg": "logo/charmeet-wordmark-en-ink.svg",
+"png": "logo/charmeet-wordmark-en-ink.png",
+"width": 1600,
+"background": null
+},
+{
+"svg": "logo/charmeet-wordmark-en-white.svg",
+"png": "logo/charmeet-wordmark-en-white.png",
+"width": 1600,
+"background": "#121316"
+},
+{
+"svg": "logo/charmeet-wordmark-fa-ink.svg",
+"png": "logo/charmeet-wordmark-fa-ink.png",
+"width": 1600,
+"background": null
+},
+{
+"svg": "logo/charmeet-wordmark-fa-white.svg",
+"png": "logo/charmeet-wordmark-fa-white.png",
+"width": 1600,
+"background": "#121316"
+},
+{
+"svg": "logo/charmeet-endorsed-en.svg",
+"png": "logo/charmeet-endorsed-en.png",
+"width": 1600,
+"background": null
+},
+{
+"svg": "logo/charmeet-endorsed-en-white.svg",
+"png": "logo/charmeet-endorsed-en-white.png",
+"width": 1600,
+"background": "#121316"
+},
+{
+"svg": "logo/charmeet-endorsed-fa.svg",
+"png": "logo/charmeet-endorsed-fa.png",
+"width": 1600,
+"background": null
+},
+{
+"svg": "logo/charmeet-endorsed-fa-white.svg",
+"png": "logo/charmeet-endorsed-fa-white.png",
+"width": 1600,
+"background": "#121316"
+},
+{
+"svg": "logo/charmeet-clear-space.svg",
+"png": "logo/charmeet-clear-space.png",
+"width": 1600,
+"background": "#FFFFFF"
+},
+{
+"svg": "logo/charmeet-symbol.svg",
+"png": "logo/charmeet-symbol.png",
+"width": 1024,
+"background": null
+},
+{
+"svg": "logo/charmeet-symbol-small.svg",
+"png": "logo/charmeet-symbol-small.png",
+"width": 1024,
+"background": null
+},
+{
+"svg": "logo/charmeet-symbol-tiny.svg",
+"png": "logo/charmeet-symbol-tiny.png",
+"width": 1024,
+"background": null
+},
+{
+"svg": "logo/charmeet-symbol-on-dark.svg",
+"png": "logo/charmeet-symbol-on-dark.png",
+"width": 1024,
+"background": "#121316"
+},
+{
+"svg": "logo/charmeet-symbol-mono.svg",
+"png": "logo/charmeet-symbol-mono.png",
+"width": 1024,
+"background": null
+},
+{
+"svg": "logo/charmeet-symbol-mono-white.svg",
+"png": "logo/charmeet-symbol-mono-white.png",
+"width": 1024,
+"background": "#121316"
+},
+{
+"svg": "icons/app/apple-touch-icon.svg",
+"png": "icons/app/apple-touch-icon.png",
+"width": 180,
+"background": null
+},
+{
+"svg": "icons/app/icon-512.svg",
+"png": "icons/app/icon-512.png",
+"width": 512,
+"background": null
+},
+{
+"svg": "icons/app/icon-512.svg",
+"png": "icons/app/icon-192.png",
+"width": 192,
+"background": null
+},
+{
+"svg": "icons/app/maskable-512.svg",
+"png": "icons/app/maskable-512.png",
+"width": 512,
+"background": null
+},
+{
+"svg": "icons/app/favicon-tiny.svg",
+"png": "icons/app/favicon-16.png",
+"width": 16,
+"background": null
+},
+{
+"svg": "icons/app/favicon.svg",
+"png": "icons/app/favicon-32.png",
+"width": 32,
+"background": null
+},
+{
+"svg": "icons/app/favicon.svg",
+"png": "icons/app/favicon-48.png",
+"width": 48,
+"background": null
+}
+]
