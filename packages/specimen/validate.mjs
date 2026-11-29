@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import postcss from 'postcss'
 
 export const sha256 = value => createHash('sha256').update(value).digest('hex')
+// Brands whose Specimen export this portal accepts, and the name each export's header uses.
+export const brands = { chartaab: 'Chartaab', charmeet: 'CharMeet' }
 const base = new URL('./snapshot/', import.meta.url)
 const selectors = new Set([':root', '[data-theme="light"]', '[data-theme="dark"]', ':root:not([data-theme])'])
 const importantTokens = [
@@ -14,8 +16,8 @@ const importantTokens = [
   'font-display', 'font-text', 'size-body', 'space-4', 'radius-large', 'motion-base',
 ]
 
-export function checkCss(css, version) {
-  if (Buffer.byteLength(css) > 250000 || !css.includes(`Chartaab design tokens, version ${version}, from Specimen.`)) {
+export function checkCss(css, version, brand = 'chartaab') {
+  if (!Object.hasOwn(brands, brand) || Buffer.byteLength(css) > 250000 || !css.includes(`${brands[brand]} design tokens, version ${version}, from Specimen.`)) {
     throw new Error('Unexpected Specimen CSS export.')
   }
   const root = postcss.parse(css)
@@ -88,13 +90,13 @@ async function checkPortal(rules) {
 export async function readSnapshot() {
   const [css, metadata] = await Promise.all([readFile(new URL('tokens.css', base), 'utf8'), readFile(new URL('manifest.json', base), 'utf8')])
   const manifest = JSON.parse(metadata)
-  if (manifest.brand !== 'chartaab' || !Number.isInteger(manifest.version) || manifest.sha256 !== sha256(css)) throw new Error('Specimen snapshot checksum mismatch.')
-  checkCss(css, manifest.version)
+  if (!Object.hasOwn(brands, manifest.brand) || !Number.isInteger(manifest.version) || manifest.sha256 !== sha256(css)) throw new Error('Specimen snapshot checksum mismatch.')
+  checkCss(css, manifest.version, manifest.brand)
   return { css, manifest }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { css, manifest } = await readSnapshot()
-  await checkPortal(checkCss(css, manifest.version))
-  console.log(`Chartaab v${manifest.version} snapshot verified.`)
+  await checkPortal(checkCss(css, manifest.version, manifest.brand))
+  console.log(`${brands[manifest.brand]} v${manifest.version} snapshot verified.`)
 }

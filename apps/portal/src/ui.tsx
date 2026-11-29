@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { AlertCircle, Clapperboard, Globe2, Menu, Monitor, X } from 'lucide-react'
 import { translate, type Language, type Theme } from './i18n'
+import { Wordmark } from './brand'
 
 const Preferences = createContext({
   language: 'en' as Language, theme: 'system' as Theme,
@@ -32,10 +33,10 @@ export function usePreferences() {
 }
 
 export function Brand() {
-  const { t } = usePreferences()
+  const { language, t } = usePreferences()
   return <a className="brand" href="/home" aria-label={t('CharMeet home')}>
-    <span className="brand-symbol" aria-hidden="true"><b/><b/><b/><b/><b/><b/></span>
-    <span dir="ltr">CharMeet</span>
+    <img className="brand-symbol" src="/brand/symbol.svg" alt="" width={28} height={28} />
+    <Wordmark language={language} />
   </a>
 }
 
