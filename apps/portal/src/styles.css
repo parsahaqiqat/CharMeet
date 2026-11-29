@@ -1,5 +1,8 @@
 @font-face { font-family: Alexandria; src: url('/fonts/Alexandria.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: Vazirmatn; src: url('/fonts/Vazirmatn.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url('/fonts/IBMPlexSans-Variable.ttf') format('truetype'); font-weight: 100 700; font-stretch: 85% 100%; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('/fonts/IBMPlexMono-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('/fonts/IBMPlexMono-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
 
 :root {
   color-scheme: light dark;
@@ -23,7 +26,18 @@
   --cm-font-sans: var(--font-text);
   --cm-font-display: var(--font-display);
   --cm-motion-duration: var(--motion-fast);
+  --cm-font-mono: var(--font-mono);
+  --cm-speak: var(--color-speak);
+  --cm-wait: var(--color-wait);
+  --cm-tile: var(--color-tile);
+  --cm-call-stage: var(--color-stage);
+  --cm-toolbar: var(--color-toolbar);
+  --cm-overlay: color-mix(in srgb, var(--color-overlay) 55%, transparent);
+  --cm-recording: var(--color-recording);
+  --cm-control-height: var(--layout-control);
+  --cm-text-inverse: var(--palette-night-text);
 }
+html:lang(fa) body { font-size: var(--size-body-fa); line-height: var(--leading-fa); }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
@@ -93,8 +107,10 @@ input[type="checkbox"] { inline-size: var(--icon-medium); block-size: var(--icon
 .button.danger:enabled:hover { background: color-mix(in srgb, var(--color-status-bad-bg) 84%, var(--cm-danger)); }
 
 .brand { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); font: var(--font-weight-bold) var(--size-title-4)/1 var(--cm-font-display); letter-spacing: -.04em; color: var(--cm-text); text-decoration: none; }
-.brand-symbol { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); align-items: center; inline-size: var(--space-8); padding: var(--space-2); background: var(--cm-primary); border-radius: var(--radius-small); }
-.brand-symbol b, .brand-card-holes b { display: block; aspect-ratio: 1; border-radius: 50%; background: var(--color-hole); }
+.brand-symbol { display: block; inline-size: 28px; block-size: 28px; }
+.brand-word { display: block; inline-size: auto; block-size: 17px; color: var(--cm-text); }
+.brand-word.fa { block-size: 26px; }
+.brand-card-holes b { display: block; aspect-ratio: 1; border-radius: 50%; background: var(--color-hole); }
 .skip-link { position: fixed; z-index: var(--layer-toast); inset-block-start: var(--space-2); inset-inline-start: var(--space-2); padding: var(--space-2); background: var(--cm-surface); transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
 
