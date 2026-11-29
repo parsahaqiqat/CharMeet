@@ -140,11 +140,10 @@ test('Persian onboarding, account actions, meeting lifecycle and recoverable err
   await guest.getByRole('button', { name: 'تلاش دوباره' }).click()
   await expect(guest.getByRole('heading', { name: 'ورود' })).toBeVisible()
 
-  page.once('dialog', async dialog => {
-    expect(dialog.message()).toBe('از لغو این جلسه مطمئن هستید؟')
-    await dialog.accept()
-  })
   await page.getByRole('button', { name: 'لغو جلسه' }).click()
+  const confirmation = page.getByRole('dialog', { name: 'از لغو این جلسه مطمئن هستید؟' })
+  await expect(confirmation).toBeVisible()
+  await confirmation.getByRole('button', { name: 'لغو جلسه' }).click()
   await expect(page.getByText('جلسه‌های لغوشده در تاریخچه باقی می‌مانند.')).toBeVisible()
   await guest.goto('/m/' + record.slug)
   await expect(guest.getByText('این پیوند جلسه منقضی یا لغو شده است.')).toBeVisible()

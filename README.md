@@ -2,6 +2,8 @@
 
 CharMeet is a self-hosted meeting workspace for [CharTaab](https://chartaab.ir). The current development build supports workspace accounts, meeting links, scheduling, invitations, and calendar export. Live rooms, guest admission, and moderator controls are still in development.
 
+The portal uses the published CharMeet theme and supports English and Persian. See the [CharMeet brand kit](brand/README.md) for its guidelines, screen references, and assets.
+
 ## Install and run locally
 
 1. Install Git and Docker Engine with the Compose v2 plugin, or Docker Desktop. Start Docker and check that `docker info` and `docker compose version` work.

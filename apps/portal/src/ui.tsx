@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { AlertCircle, Clapperboard, Globe2, Menu, Monitor, X } from 'lucide-react'
+import { Icon } from './icons'
 import { translate, type Language, type Theme } from './i18n'
 import { Wordmark } from './brand'
 
@@ -40,13 +40,13 @@ export function Brand() {
   </a>
 }
 
-export function PublicHeader() {
+export function PublicHeader({ className }: { className?: string }) {
   const { language, setLanguage, theme, setTheme, t } = usePreferences()
-  return <header className="public-header">
+  return <header className={className ? `public-header ${className}` : 'public-header'}>
     <Brand />
     <div className="actions">
-      <button className="icon-button" onClick={() => setLanguage(language === 'fa' ? 'en' : 'fa')} aria-label={t('Language')}><Globe2 size={19}/><span>{language === 'fa' ? 'EN' : 'فا'}</span></button>
-      <button className="icon-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={t('Theme')}><Monitor size={19}/></button>
+      <button className="icon-button" onClick={() => setLanguage(language === 'fa' ? 'en' : 'fa')} aria-label={t('Language')}><Icon name="language" size={19}/><span>{language === 'fa' ? 'EN' : 'فا'}</span></button>
+      <button className="icon-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={t('Theme')}><Icon name="theme-system" size={19}/></button>
     </div>
   </header>
 }
@@ -59,7 +59,7 @@ export function Loading() {
 export function Notice({ children, error = false }: { children: ReactNode; error?: boolean }) {
   const { t } = usePreferences()
   return <div className={error ? 'notice error' : 'notice'} role={error ? 'alert' : 'status'}>
-    <AlertCircle size={19} aria-hidden="true"/><span>{typeof children === 'string' ? t(children) : children}</span>
+    <Icon name={error ? 'error' : 'info'} size={19}/><span>{typeof children === 'string' ? t(children) : children}</span>
   </div>
 }
 
@@ -84,15 +84,13 @@ export function fields(event: FormEvent<HTMLFormElement>) {
 export function MobileNavigation({ open, change }: { open: boolean; change: () => void }) {
   const { t } = usePreferences()
   return <button className="icon-button mobile-nav" aria-expanded={open} aria-controls="workspace-nav" onClick={change} aria-label={t(open ? 'Close menu' : 'Open menu')}>
-    {open ? <X size={22}/> : <Menu size={22}/>}
+    {open ? <Icon name="close" size={22}/> : <Icon name="menu" size={22}/>}
   </button>
 }
 
 export function BrandCard() {
   const { t } = usePreferences()
   return <div className="brand-card">
-    <Clapperboard size={30} strokeWidth={1.6} aria-hidden="true"/>
-    <div className="brand-card-holes" aria-hidden="true">{Array.from({ length: 12 }, (_, index) => <b key={index}/>)}</div>
-    <p>{t('Your meetings. Your infrastructure.')}</p>
+    <p>{t('Your meetings, on your server.')}</p>
   </div>
 }

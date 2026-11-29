@@ -5,6 +5,7 @@
 .env.*
 **/test-results
 Alexandria
+/brand/
 .specimen-staging
 
 .specimen-staging-*

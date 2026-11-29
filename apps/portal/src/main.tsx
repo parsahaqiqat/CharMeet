@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CalendarDays, LayoutGrid, LogOut, Settings2, ShieldCheck } from 'lucide-react'
+import { Icon } from './icons'
 import type { Account } from '../../../packages/contracts/meetings'
 import { Admin, Login, Settings } from './account'
 import { api, useLoad } from './client'
@@ -15,10 +15,10 @@ function Shell({ account, path, children }: { account: Account; path: string; ch
   const [open, setOpen] = useState(false)
   const action = useAction()
   const entries = [
-    { path: '/home', label: 'Overview', Icon: LayoutGrid, active: path === '/home' || path.startsWith('/meetings/') },
-    { path: '/calendar', label: 'Calendar', Icon: CalendarDays, active: path === '/calendar' },
-    { path: '/settings', label: 'Settings', Icon: Settings2, active: path === '/settings' },
-    ...(account.role === 'admin' ? [{ path: '/admin', label: 'Administration', Icon: ShieldCheck, active: path === '/admin' }] : []),
+    { path: '/home', label: 'Overview', icon: 'overview', active: path === '/home' || path.startsWith('/meetings/') },
+    { path: '/calendar', label: 'Calendar', icon: 'calendar', active: path === '/calendar' },
+    { path: '/settings', label: 'Settings', icon: 'settings', active: path === '/settings' },
+    ...(account.role === 'admin' ? [{ path: '/admin', label: 'Administration', icon: 'admin', active: path === '/admin' }] : []),
   ]
   return <div className="workspace">
     <a className="skip-link" href="#main">{t('Skip to content')}</a>
@@ -28,14 +28,14 @@ function Shell({ account, path, children }: { account: Account; path: string; ch
     </header>
     <aside className={`sidebar ${open ? 'expanded' : ''}`}>
       <nav id="workspace-nav" className="navigation" aria-label={t('Workspace')}>
-        {entries.map(({ path: href, label, Icon, active }) => <a href={href} key={href} aria-current={active ? 'page' : undefined}><Icon size={21} strokeWidth={1.75}/>{t(label)}</a>)}
+        {entries.map(({ path: href, label, icon, active }) => <a href={href} key={href} aria-current={active ? 'page' : undefined}><Icon name={icon} size={20}/>{t(label)}</a>)}
       </nav>
       <div className="sidebar-footer">
         <div className="profile">
-          <span className="avatar" aria-hidden="true">{Array.from(account.displayName).slice(0, 1).join('').toLocaleUpperCase()}</span>
+          <span className="avatar"><Icon name="person" size={20}/></span>
           <span><strong><bdi>{account.displayName}</bdi></strong><small className="muted">{t(account.role === 'admin' ? 'Administrator' : 'Member')}</small></span>
         </div>
-        <button className="button quiet" disabled={action.busy} onClick={() => void action.run(async () => { await api('/auth/logout', 'POST'); location.replace('/login') })}><LogOut size={18}/>{t('Sign out')}</button>
+        <button className="button quiet" disabled={action.busy} onClick={() => void action.run(async () => { await api('/auth/logout', 'POST'); location.replace('/login') })}><Icon name="sign-out" size={18}/>{t('Sign out')}</button>
         {action.error && <Notice error>{action.error}</Notice>}
       </div>
     </aside>
@@ -55,12 +55,12 @@ function App() {
   if (auth.error) return <div className="public-layout"><PublicHeader/><main id="main" className="join-layout stack"><Notice error>{auth.error}</Notice><button className="button secondary" onClick={() => location.reload()}>{t('Try again')}</button></main></div>
   if (!auth.data) return <div className="public-layout"><PublicHeader/><main id="main" className="join-layout"><Loading/></main></div>
   if (account?.nextStep || !account) return <Login account={account} onAccount={setAccount} mcp={path === '/connect/mcp'}/>
+  if (path === '/connect/mcp') return <div className="public-layout"><PublicHeader/><main id="main" className="consent-layout"><McpConsent username={account.username}/></main></div>
   let content: ReactNode
   if (path === '/home' || path === '/login') content = <Home canCreate={account.canCreateMeetings}/>
   else if (path === '/calendar') content = <Calendar canCreate={account.canCreateMeetings}/>
   else if (path === '/meetings/new') content = account.canCreateMeetings ? <MeetingForm/> : <Notice error>Meeting creation is disabled for your account.</Notice>
   else if (detail?.[1]) content = <MeetingDetail id={detail[1]} edit={Boolean(detail[2])}/>
-  else if (path === '/connect/mcp') content = <McpConsent username={account.username}/>
   else if (path === '/settings') content = <Settings account={account} onAccount={setAccount}/>
   else if (path === '/admin' && account.role === 'admin') content = <Admin account={account}/>
   else content = <div className="stack"><h1>{t('Page not found')}</h1><a className="button secondary" href="/home">{t('Return home')}</a></div>

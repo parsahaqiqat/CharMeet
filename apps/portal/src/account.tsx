@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import { ArrowRight, KeyRound, ShieldCheck, UserPlus } from 'lucide-react'
+import { Icon } from './icons'
 import type { Account, ManagedAccount } from '../../../packages/contracts/meetings'
 import { api, useLoad } from './client'
 import { BrandCard, Loading, Notice, PublicHeader, fields, useAction, usePreferences } from './ui'
@@ -20,6 +20,7 @@ function returnFromLogin() {
 export function Login({ account, onAccount, mcp }: { account: Account | null; onAccount: ChangeAccount; mcp: boolean }) {
   const { t } = usePreferences()
   const [mfa, setMfa] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const action = useAction()
   function submit(event: FormEvent<HTMLFormElement>) {
     const form = fields(event)
@@ -32,10 +33,9 @@ export function Login({ account, onAccount, mcp }: { account: Account | null; on
       else if (result.account) returnFromLogin()
     })
   }
-  return <div className="public-layout">
-    <PublicHeader/>
+  return <div className="public-layout sign-in-layout">
+    <PublicHeader className="sign-in-header"/>
     <main id="main" className="entry">
-      <BrandCard/>
       <section className="entry-form">
         {account?.nextStep === 'change-password' ? <div className="stack">
           <h1>{t('Change password')}</h1>
@@ -48,14 +48,20 @@ export function Login({ account, onAccount, mcp }: { account: Account | null; on
             {mfa ? <label>{t('Verification code')}<input name="code" autoComplete="one-time-code" dir="ltr" required minLength={6} maxLength={16}/></label> :
               <>
                 <label>{t('Username')}<input name="username" autoComplete="username" dir="ltr" required maxLength={40}/></label>
-                <label>{t('Password')}<input name="password" type="password" autoComplete="current-password" required maxLength={128}/></label>
+                <div className="password-field">
+                  <label>{t('Password')}<input name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required maxLength={128}/></label>
+                  <button type="button" className="icon-button" aria-label={t('Show password')} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>
+                    <Icon name={showPassword ? 'eye-off' : 'eye'}/>
+                  </button>
+                </div>
               </>}
             {action.error && <Notice error>{action.error}</Notice>}
-            <button className="button primary" disabled={action.busy}>{t(mfa ? 'Verify and sign in' : 'Sign in')}<ArrowRight size={18} className="directional"/></button>
+            <button className="button primary" disabled={action.busy}>{t(mfa ? 'Verify and sign in' : 'Sign in')}<Icon name="arrow-right" size={18} className="directional"/></button>
             {mfa ? <button className="button quiet" type="button" onClick={() => { action.clearError(); setMfa(false) }}>{t('Back to sign in')}</button> :
               <p className="fine muted">{t('Contact your workspace administrator if you need an account or password reset.')}</p>}
           </form>}
       </section>
+      <BrandCard/>
     </main>
   </div>
 }
@@ -135,7 +141,7 @@ function MfaForm({ complete }: { complete: ChangeAccount }) {
         <button className="button primary" disabled={action.busy}>{t('Confirm setup')}</button>
         <button type="button" className="button quiet" disabled={action.busy} onClick={startSetup}>{t('Start setup again')}</button>
       </div>
-    </form> : <button className="button primary" disabled={action.busy} onClick={startSetup}><ShieldCheck size={19}/>{t('Generate setup key')}</button>}
+    </form> : <button className="button primary" disabled={action.busy} onClick={startSetup}><Icon name="authenticator" size={19}/>{t('Generate setup key')}</button>}
     {action.error && <Notice error>{action.error}</Notice>}
   </div>
 }
@@ -334,7 +340,7 @@ export function Admin({ account }: { account: Account }) {
           <label>{t('Temporary password')}<input name="password" type="password" autoComplete="new-password" required minLength={14} maxLength={128}/></label>
           <label>{t('Role')}<select name="role"><option value="member">{t('Member')}</option><option value="admin">{t('Administrator')}</option></select></label>
           {create.error && <Notice error>{create.error}</Notice>}
-          <button className="button primary" disabled={create.busy}><UserPlus size={19}/>{t('Create account')}</button>
+          <button className="button primary" disabled={create.busy}><Icon name="person-add" size={19}/>{t('Create account')}</button>
         </form>
       </section>
       <section className="panel stack">
@@ -390,7 +396,7 @@ export function Admin({ account }: { account: Account }) {
             reset.clearError()
             setResetDone(false)
             setResetId(resetId === user.id ? null : user.id)
-          }}><KeyRound size={16}/>{t('Reset password')}</button>
+          }}><Icon name="key" size={16}/>{t('Reset password')}</button>
         </div>
         {resetId === user.id && <form className="reset-form stack" onSubmit={event => resetPassword(event, user)}>
           <h3>{t('Set a temporary password')} <bdi>{user.username}</bdi></h3>
