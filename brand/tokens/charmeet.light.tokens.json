@@ -1,0 +1,431 @@
+{
+ "$description": "CharMeet, light mode.",
+ "color": {
+  "bg": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "hex": "#ffffff"
+   }
+  },
+  "surface": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "hex": "#ffffff"
+   }
+  },
+  "raised": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.9569,
+     0.9569,
+     0.9647
+    ],
+    "hex": "#f4f4f6"
+   }
+  },
+  "sunken": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.9255,
+     0.9255,
+     0.9373
+    ],
+    "hex": "#ececef"
+   }
+  },
+  "line": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.8941,
+     0.8941,
+     0.9098
+    ],
+    "hex": "#e4e4e8"
+   }
+  },
+  "text": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.0863,
+     0.0902,
+     0.1059
+    ],
+    "hex": "#16171b"
+   }
+  },
+  "muted": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.3843,
+     0.3922,
+     0.4235
+    ],
+    "hex": "#62646c"
+   }
+  },
+  "faint": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.7216,
+     0.7294,
+     0.7569
+    ],
+    "hex": "#b8bac1"
+   }
+  },
+  "accent": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.3569,
+     0.1373
+    ],
+    "hex": "#ff5b23"
+   },
+   "$description": "The speaking orange. Ink on it."
+  },
+  "on-accent": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.0863,
+     0.0902,
+     0.1059
+    ],
+    "hex": "#16171b"
+   }
+  },
+  "accent-soft": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.902,
+     0.8627
+    ],
+    "hex": "#ffe6dc"
+   }
+  },
+  "link": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.7216,
+     0.2275,
+     0.0471
+    ],
+    "hex": "#b83a0c"
+   }
+  },
+  "focus": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.7216,
+     0.2275,
+     0.0471
+    ],
+    "hex": "#b83a0c"
+   }
+  },
+  "hole": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1804,
+     0.1882,
+     0.2118
+    ],
+    "hex": "#2e3036"
+   }
+  },
+  "chad": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.3569,
+     0.1373
+    ],
+    "hex": "#ff5b23"
+   }
+  },
+  "speak": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.3569,
+     0.1373
+    ],
+    "hex": "#ff5b23"
+   },
+   "$description": "Whoever is talking: their face card, their name."
+  },
+  "wait": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.8549,
+     0.8627,
+     0.8824
+    ],
+    "hex": "#dadce1"
+   },
+   "$description": "Everyone else's face card."
+  },
+  "tile": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.9294,
+     0.9333,
+     0.9451
+    ],
+    "hex": "#edeef1"
+   },
+   "$description": "A participant's video tile."
+  },
+  "stage": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.0431,
+     0.0471,
+     0.0549
+    ],
+    "hex": "#0b0c0e"
+   },
+   "$description": "A live call's stage: dark in both modes."
+  },
+  "toolbar": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1059,
+     0.1098,
+     0.1333
+    ],
+    "hex": "#1b1c22"
+   },
+   "$description": "The call's controls."
+  },
+  "overlay": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.0706,
+     0.0745,
+     0.0863
+    ],
+    "hex": "#121316"
+   },
+   "$description": "Behind dialogs; use with color-mix for transparency."
+  },
+  "recording": {
+   "$type": "color",
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.851,
+     0.1765,
+     0.2275
+    ],
+    "hex": "#d92d3a"
+   },
+   "$description": "Recording, and only recording."
+  },
+  "status": {
+   "ok": {
+    "bg": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.8824,
+       0.9608,
+       0.9176
+      ],
+      "hex": "#e1f5ea"
+     }
+    },
+    "mark": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.1176,
+       0.6196,
+       0.3529
+      ],
+      "hex": "#1e9e5a"
+     }
+    },
+    "text": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.0745,
+       0.4392,
+       0.2471
+      ],
+      "hex": "#13703f"
+     }
+    }
+   },
+   "wait": {
+    "bg": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       1.0,
+       0.9529,
+       0.8392
+      ],
+      "hex": "#fff3d6"
+     }
+    },
+    "mark": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.949,
+       0.6314,
+       0.0
+      ],
+      "hex": "#f2a100"
+     }
+    },
+    "text": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.5216,
+       0.3412,
+       0.0
+      ],
+      "hex": "#855700"
+     }
+    }
+   },
+   "bad": {
+    "bg": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.9882,
+       0.898,
+       0.9059
+      ],
+      "hex": "#fce5e7"
+     }
+    },
+    "mark": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.851,
+       0.1765,
+       0.2275
+      ],
+      "hex": "#d92d3a"
+     }
+    },
+    "text": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.6627,
+       0.1176,
+       0.1647
+      ],
+      "hex": "#a91e2a"
+     }
+    }
+   },
+   "info": {
+    "bg": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.8941,
+       0.9294,
+       0.9882
+      ],
+      "hex": "#e4edfc"
+     }
+    },
+    "mark": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.1843,
+       0.4353,
+       0.8588
+      ],
+      "hex": "#2f6fdb"
+     }
+    },
+    "text": {
+     "$type": "color",
+     "$value": {
+      "colorSpace": "srgb",
+      "components": [
+       0.1216,
+       0.3333,
+       0.7098
+      ],
+      "hex": "#1f55b5"
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,20 @@
+[
+{
+"kind": "svg",
+"src": "motion/charmeet-meet.svg",
+"out": "motion/charmeet-meet",
+"width": 1200,
+"bg": "#FFFFFF",
+"dur": 2.6,
+"fps": 30
+},
+{
+"kind": "svg",
+"src": "motion/charmeet-symbol-meet.svg",
+"out": "motion/charmeet-symbol-meet",
+"width": 512,
+"bg": "#121316",
+"dur": 2.6,
+"fps": 30
+}
+]

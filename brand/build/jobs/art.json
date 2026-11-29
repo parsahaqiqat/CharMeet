@@ -1,0 +1,26 @@
+[
+{
+"svg": "art/sign-in-panel.svg",
+"png": "art/sign-in-panel.png",
+"width": 1440,
+"background": null
+},
+{
+"svg": "github/social-preview.svg",
+"png": "github/social-preview.png",
+"width": 1280,
+"background": null
+},
+{
+"svg": "github/readme-header-light.svg",
+"png": "github/readme-header-light.png",
+"width": 1280,
+"background": null
+},
+{
+"svg": "github/readme-header-dark.svg",
+"png": "github/readme-header-dark.png",
+"width": 1280,
+"background": null
+}
+]

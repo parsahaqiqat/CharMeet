@@ -1,0 +1,86 @@
+[
+ {
+  "collection": "motion",
+  "file": "motion/charmeet-meet.svg",
+  "slug": "meet-svg",
+  "name": "The logo arrives",
+  "description": "Animated SVG: card, four faces, one starts talking, then the name. Plays once.",
+  "tags": [
+   "motion"
+  ]
+ },
+ {
+  "collection": "motion",
+  "file": "motion/charmeet-symbol-meet.svg",
+  "slug": "symbol-meet-svg",
+  "name": "The symbol arrives",
+  "description": "The card alone, for splash and launch.",
+  "tags": [
+   "motion"
+  ]
+ },
+ {
+  "collection": "motion",
+  "file": "motion/loader.svg",
+  "slug": "loader",
+  "name": "Loader",
+  "description": "The speaking orange passes round the four faces; for waits over 400 ms.",
+  "tags": [
+   "motion"
+  ]
+ },
+ {
+  "collection": "motion",
+  "file": "motion/motion-spec.json",
+  "slug": "motion-spec",
+  "name": "motion-spec.json",
+  "description": "Timings, easing, and how the app shows speakers, admission and toasts.",
+  "tags": [
+   "motion"
+  ]
+ },
+ {
+  "collection": "motion-video",
+  "file": "motion/charmeet-meet.mp4",
+  "slug": "meet-mp4",
+  "name": "The logo arrives, MP4",
+  "description": "Rendered frame by frame from the SVG.",
+  "tags": [
+   "motion",
+   "video"
+  ]
+ },
+ {
+  "collection": "motion-video",
+  "file": "motion/charmeet-meet.gif",
+  "slug": "meet-gif",
+  "name": "The logo arrives, GIF",
+  "description": "Rendered frame by frame from the SVG.",
+  "tags": [
+   "motion",
+   "video"
+  ]
+ },
+ {
+  "collection": "motion-video",
+  "file": "motion/charmeet-symbol-meet.mp4",
+  "slug": "symbol-meet-mp4",
+  "name": "The symbol arrives, MP4",
+  "description": "Rendered frame by frame from the SVG.",
+  "tags": [
+   "motion",
+   "video"
+  ]
+ },
+ {
+  "collection": "motion-video",
+  "file": "motion/charmeet-symbol-meet.gif",
+  "slug": "symbol-meet-gif",
+  "name": "The symbol arrives, GIF",
+  "description": "Rendered frame by frame from the SVG.",
+  "tags": [
+   "motion",
+   "video"
+  ]
+ }
+]

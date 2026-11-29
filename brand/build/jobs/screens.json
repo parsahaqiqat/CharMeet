@@ -1,0 +1,104 @@
+[
+{
+"html": "screens/html/overview.html",
+"png": "screens/overview.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/overview-fa.html",
+"png": "screens/overview-fa.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/schedule.html",
+"png": "screens/schedule.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/meeting-fa.html",
+"png": "screens/meeting-fa.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/cancel-fa.html",
+"png": "screens/cancel-fa.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/join-guest.html",
+"png": "screens/join-guest.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/waiting-fa.html",
+"png": "screens/waiting-fa.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/live-host.html",
+"png": "screens/live-host.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/calendar.html",
+"png": "screens/calendar.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/settings-fa.html",
+"png": "screens/settings-fa.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/two-factor.html",
+"png": "screens/two-factor.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/admin.html",
+"png": "screens/admin.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/mcp-fa.html",
+"png": "screens/mcp-fa.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/sign-in-en.html",
+"png": "screens/sign-in-en.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/sign-in-fa.html",
+"png": "screens/sign-in-fa.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/empty.html",
+"png": "screens/empty.png",
+"sel": "#frame",
+"scale": 1.5
+},
+{
+"html": "screens/html/phone-fa.html",
+"png": "screens/phone-fa.png",
+"sel": "#frame",
+"scale": 1.5
+}
+]

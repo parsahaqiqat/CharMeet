@@ -1,0 +1,52 @@
+[
+ {
+  "collection": "art",
+  "file": "art/sign-in-panel.svg",
+  "slug": "sign-in-panel",
+  "name": "Sign-in panel",
+  "description": "A room of face cards in the dark, a few talking; plain night at the top for the headline.",
+  "tags": [
+   "art"
+  ]
+ },
+ {
+  "collection": "art",
+  "file": "art/sign-in-panel.png",
+  "slug": "sign-in-panel-png",
+  "name": "Sign-in panel, PNG",
+  "description": "1440 px wide.",
+  "tags": [
+   "art"
+  ]
+ },
+ {
+  "collection": "github",
+  "file": "github/social-preview.png",
+  "slug": "social-preview",
+  "name": "GitHub social preview",
+  "description": "1280 × 640: Settings → Social preview.",
+  "tags": [
+   "github"
+  ]
+ },
+ {
+  "collection": "github",
+  "file": "github/readme-header-light.png",
+  "slug": "readme-header-light",
+  "name": "README header, light",
+  "description": "1280 × 320, for a <picture> with prefers-color-scheme.",
+  "tags": [
+   "github"
+  ]
+ },
+ {
+  "collection": "github",
+  "file": "github/readme-header-dark.png",
+  "slug": "readme-header-dark",
+  "name": "README header, dark",
+  "description": "1280 × 320, for a <picture> with prefers-color-scheme.",
+  "tags": [
+   "github"
+  ]
+ }
+]
