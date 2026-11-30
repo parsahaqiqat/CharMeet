@@ -5,6 +5,8 @@ CharMeet's original source is licensed under the Apache License, Version 2.0.
 The license does not grant rights to CharTaab branding or trademarks.
 The bundled CharTaab design snapshot is provided for use with CharMeet.
 Public redistribution of the snapshot requires permission from CharTaab.
+The snapshot is in packages/specimen/snapshot/. The brand kit in brand/
+also contains CharTaab design assets and separately licensed fonts.
 
 Alexandria, IBM Plex Sans, IBM Plex Mono and Vazirmatn are distributed under
 the SIL Open Font License 1.1.

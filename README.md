@@ -88,4 +88,8 @@ The [architecture and implementation specification](CharMeet_Product_Architectur
 
 ## License
 
-CharMeet source code is licensed under [Apache 2.0](LICENSE). Bundled fonts and third-party libraries retain their own licenses. [NOTICE](NOTICE) covers attribution and the CharTaab design assets.
+CharMeet’s original source code is licensed under the [Apache License, Version 2.0](LICENSE).
+
+Bundled fonts are distributed under the SIL Open Font License 1.1. The font copyright and license files are included in [the portal’s fonts directory](apps/portal/public/fonts). Third-party libraries retain their own licenses. The portal build publishes those license notices at `/licenses/third-party.md`.
+
+CharTaab branding and trademarks are governed separately. Public redistribution of the bundled Specimen design snapshot requires CharTaab’s permission. See [NOTICE](NOTICE) for attribution and asset terms.
