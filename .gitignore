@@ -19,3 +19,8 @@ secrets/
 .specimen-key
 *.pem
 *.key
+
+# Generated design previews
+/brand/**/*.html
+/brand/**/*.htm
+/_check/*.html

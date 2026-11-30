@@ -15,7 +15,7 @@ CharMeet is a Chartaab product, and this is its brand kit, direction **Four face
 | `icons/` | 61 icons (`svg/`), the sprite `icons.svg` with `cm-*` ids, `icons.tsx`, `lucide-map.md` |
 | `tokens/` | The DTCG token files Specimen publishes; `charmeet.css` is a local preview of the export; `contrast.txt` |
 | `ui/charmeet.css` | The components the screens are built from, on the export and the `--cm-*` names, with logical properties |
-| `screens/` | 17 redesigned screens in English and Persian, and the HTML they're captured from |
+| `screens/` | 17 redesigned screen captures in English and Persian |
 | `ui-inventory.md` | The theme and test constraints, every current screen and icon, and 50 UX problems with file and line |
 | `motion/` | The logo arriving (SVG, MP4, GIF), the loader, `motion-spec.json` |
 | `art/`, `github/` | The sign-in panel, the GitHub social preview, README headers |
@@ -33,6 +33,8 @@ The portal's theme is `packages/specimen/snapshot/`, Specimen's export of the Ch
 bash brand/build/make.sh        # Python: shapely, fontTools, uharfbuzz, segno, Pillow; Node with Playwright and Chrome; ffmpeg
 python brand/build/dropin.py    # the theme layer in the app (refuses to run on main)
 ```
+
+The rebuild generates HTML previews in `brand/screens/html/` for local use. Git ignores these files.
 
 The guidelines' Hand-off page lists what the drop-in changes and the code work left for the redesigned screens.
 
