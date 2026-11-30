@@ -2,7 +2,7 @@
 
 ![CharMeet](github/readme-header-light.png)
 
-CharMeet is a Chartaab product, and this is its brand kit, direction **Four faces**. A call is a grid of faces: four small cards on Chartaab's card, each with two punched eyes. The one speaking lights up in Chartaab's orange and opens its mouth; everyone else waits in grey. The interface is dark first, and works in English and Persian.
+CharMeet is a [CharTaab](https://chartaab.ir) product. Its brand kit is called **Four faces**. A call is a grid of faces: four small cards on Chartaab's card, each with two punched eyes. The one speaking lights up in Chartaab's orange and opens its mouth; everyone else waits in grey. The interface is dark first, and works in English and Persian.
 
 ![The overview](screens/overview.png)
 

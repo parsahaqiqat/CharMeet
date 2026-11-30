@@ -5,7 +5,9 @@
   <img alt="CharMeet — meetings on your own server, in Persian and English" src="brand/github/readme-header-light.png">
 </picture>
 
-CharMeet is a self-hosted meeting workspace for [CharTaab](https://chartaab.ir). The current development build supports workspace accounts, meeting links, scheduling, invitations, and calendar export. Live rooms, guest admission, and moderator controls are still in development.
+**Created by [CharTaab](https://chartaab.ir).**
+
+CharMeet is a self-hosted meeting workspace for teams. The current development build supports workspace accounts, meeting links, scheduling, invitations, and calendar export. Live rooms, guest admission, and moderator controls are still in development.
 
 The portal uses the published CharMeet theme and supports English and Persian. See the [CharMeet brand kit](brand/README.md) for its guidelines, screen references, and assets.
 
