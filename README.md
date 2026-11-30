@@ -48,9 +48,13 @@ If startup fails, run `docker compose ps -a` and `docker compose logs --tail 100
 - **Calendar** lists scheduled meetings in the browser’s time zone. **Settings → Change password** lets each user update their password with their current password. Settings also controls appearance, language, profile, and sessions. Any account can enable or turn off two-factor authentication in Settings. To turn it off, enter your password and a fresh authenticator code or recovery code.
 - **Administration → Accounts** lets administrators search for any account and set a temporary password, including for other administrators. Resets revoke existing sessions and require a new password at the next sign-in. Administration also provisions accounts, disables or re-enables accounts, manages who can create meetings and whether guests can join across the workspace, and shows recent audit events and service health.
 
-## Connect an MCP client
+## Model Context Protocol (MCP)
 
-CharMeet’s Docker deployment includes an OAuth-protected MCP server at `http://localhost:8787/mcp`. Sign in with your CharMeet account and choose which permissions the client receives. See the [MCP connection guide](docs/mcp.md) for setup, permissions, and verification.
+Connect an AI assistant to your self-hosted CharMeet workspace. With your approval, it can find upcoming meetings, export calendar files, or create and manage meetings. Administrators can also delegate selected workspace operations, such as reading the audit log or changing who can create meetings.
+
+The MCP server runs with the CharMeet API in Docker Compose and uses Streamable HTTP. Add `http://localhost:8787/mcp` to a compatible client on the same machine, then sign in through CharMeet in your browser. All permissions start unchecked. CharMeet checks both the approved permissions and your current account access on each request. You can disconnect a client under **Settings → MCP connections**.
+
+For setup, client requirements, and the full list of tools, see the [MCP connection guide](docs/mcp.md).
 
 ## Develop and verify
 

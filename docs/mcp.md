@@ -29,6 +29,16 @@ Then run `/mcp` in Claude Code to authenticate the connection. Refer to the [Cla
 
 The server implements MCP protocol version 2025-11-25. Clients need OAuth authorization-code support with PKCE S256 and dynamic registration for a public client. Registration accepts exact HTTPS callbacks and explicit-port HTTP loopback callbacks. Clients that support only stdio, a manual API key, confidential-client credentials, or client ID metadata documents require a compatible MCP host. The server’s [authorization protocol](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) uses standard protected resource and authorization server metadata. No LLM provider credentials or design credentials are needed by CharMeet.
 
+## Example requests
+
+| Ask your assistant | Approve in CharMeet |
+| --- | --- |
+| “Show me my upcoming CharMeet meetings.” | **Read your meetings and links** |
+| “Export this scheduled meeting as an iCalendar file.” | **Export your meeting calendar files**. Add **Read your meetings and links** if the assistant needs to find the meeting first. |
+| “Schedule a 30-minute project sync on Tuesday at 10:00 in Asia/Tehran.” | **Create meetings**. Add **Manage invitations for meetings you own** if you also want it to invite people, and **Search the member directory** if it needs to look them up. |
+
+Meeting content returned by a tool is available to the connected MCP client. Its handling of that content depends on the client and the model service it uses.
+
 ## Available permissions
 
 | Permission | MCP tools |
