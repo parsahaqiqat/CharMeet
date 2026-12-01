@@ -115,9 +115,9 @@ HEAD = [("    <meta name=\"color-scheme\" content=\"light dark\">\n",
          "    <meta name=\"color-scheme\" content=\"light dark\">\n"
          "    <meta name=\"theme-color\" content=\"#ffffff\" media=\"(prefers-color-scheme: light)\">\n"
          "    <meta name=\"theme-color\" content=\"#121316\" media=\"(prefers-color-scheme: dark)\">\n"
-         "    <link rel=\"icon\" href=\"/favicon.ico\" sizes=\"any\">\n"
-         "    <link rel=\"icon\" href=\"/brand/favicon.svg\" type=\"image/svg+xml\">\n"
-         "    <link rel=\"apple-touch-icon\" href=\"/brand/apple-touch-icon.png\">\n"
+         "    <link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n"
+         "    <link rel=\"icon\" href=\"/brand/favicon.svg\" type=\"image/svg+xml\" sizes=\"any\">\n"
+         "    <link rel=\"apple-touch-icon\" href=\"/brand/apple-touch-icon.png\" sizes=\"180x180\">\n"
          "    <link rel=\"manifest\" href=\"/site.webmanifest\">\n")]
 
 README = [("# Chartaab theme\n\nThe portal loads the published Chartaab export from Specimen before its component styles.",

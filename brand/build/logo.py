@@ -272,8 +272,8 @@ def main():
         r.add(src, png, px, None)
     import json
     write("icons/app/site.webmanifest", json.dumps({
-        "name": "CharMeet", "short_name": "CharMeet", "description": "Chartaab's self-hosted meeting workspace.",
-        "start_url": "/home", "display": "standalone", "background_color": "#121316", "theme_color": "#121316",
+        "name": "CharMeet", "short_name": "CharMeet", "description": "A self-hosted meeting workspace by CharTaab.",
+        "id": "/home", "start_url": "/home", "scope": "/", "display": "standalone", "background_color": "#121316", "theme_color": "#121316",
         "icons": [{"src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png"},
                   {"src": "/brand/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}, indent=2) + "\n")
