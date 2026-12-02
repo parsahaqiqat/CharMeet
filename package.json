@@ -43,7 +43,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "esbuild": "^0.25.0",
-    "postcss": "8.5.8",
+    "postcss": "8.5.33",
     "tsx": "^4.20.0",
     "typescript": "5.9.3",
     "vite": "7.3.8"
