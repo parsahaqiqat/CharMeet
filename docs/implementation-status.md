@@ -7,6 +7,7 @@
 | Meetings | Instant and scheduled link creation, optimistic edits, cancellation, link rotation, directory search, invitations and co-host assignments, calendar, and iCalendar export. Live co-host privileges remain pending. |
 | Portal | Overview, schedule and edit forms, detail, calendar, settings, administration, guest entry, and local device preview. Shared verified Chartaab light and dark tokens and English/Persian UI. |
 | Media | The [isolated conferencing proof](../conferencing/proof/README.md) passed organizer-first admission and exact-room scope over BOSH. Two browser contexts joined as organizer and participant and exchanged synthetic audio and video over the media bridge on loopback. The portal and API report conferencing as unavailable. |
+| API | User-managed API keys can create meeting records and return shareable links. Keys are limited by the owner’s current creation permission. |
 | MCP | Dockerized Streamable HTTP endpoint, account sign-in and per-scope OAuth consent, revocation, meeting workflow tools, scoped workspace administration, and model instructions. |
 | Verification | Type checks, frontend and API builds, token integrity, references, and contrast checks, policy/scheduling/calendar unit tests, and an isolated Compose and Chromium integration suite. |
 

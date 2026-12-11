@@ -84,6 +84,19 @@ If startup fails, run `docker compose ps -a` and `docker compose logs --tail 100
 - **Calendar** lists scheduled meetings in the browser’s time zone. **Settings → Change password** lets each user update their password with their current password. Settings also controls appearance, language, profile, and sessions. Any account can enable or turn off two-factor authentication in Settings. To turn it off, enter your password and a fresh authenticator code or recovery code.
 - **Administration → Accounts** lets administrators search for any account and set a temporary password, including for other administrators. Resets revoke existing sessions and require a new password at the next sign-in. Administration also provisions accounts, disables or re-enables accounts, manages who can create meetings and whether guests can join across the workspace, and shows recent audit events and service health.
 
+## Meeting creation API
+
+Create a key in **Settings → API keys** and save it when it appears. Send it as a bearer token to create a meeting link. Each key acts as its owner and requires their meeting creation permission. Revoke a key in Settings when it is no longer needed.
+
+```sh
+curl -X POST http://localhost:8787/api/v1/service/meetings \
+  -H "Authorization: Bearer $CHARMEET_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Team sync","kind":"instant","startAt":null,"endAt":null,"timeZone":"UTC","allowGuests":false}'
+```
+
+The response contains the meeting ID, status, version, and shareable `link`. For scheduled meetings use `"kind":"scheduled"` with UTC ISO 8601 `startAt` and `endAt` values and an IANA `timeZone`. Keys cannot manage invitations or other accounts. Changing the owner's password, two-factor settings, or account policy invalidates their existing keys. The link opens the meeting page; live conferencing is still in development.
+
 ## Model Context Protocol (MCP)
 
 Connect an AI assistant to your self-hosted CharMeet workspace. With your approval, it can find upcoming meetings, export calendar files, or create and manage meetings. Administrators can also delegate selected workspace operations, such as reading the audit log or changing who can create meetings.

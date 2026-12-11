@@ -27,6 +27,7 @@ try {
     await connection.query('GRANT SELECT, INSERT, UPDATE ON mcp_clients, mcp_grants, mcp_tokens TO charmeet_app')
     await connection.query('GRANT SELECT, INSERT, DELETE ON mcp_codes TO charmeet_app')
     await connection.query('GRANT SELECT, INSERT ON mcp_refresh_history TO charmeet_app')
+    await connection.query('GRANT SELECT, INSERT, UPDATE ON api_keys TO charmeet_app')
   })
   console.log('Schema is current')
 } finally {

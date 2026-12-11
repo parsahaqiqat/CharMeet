@@ -4,6 +4,7 @@ import type { Account, ManagedAccount } from '../../../packages/contracts/meetin
 import { api, useLoad } from './client'
 import { BrandCard, Loading, Notice, PublicHeader, fields, useAction, usePreferences } from './ui'
 import { McpConnections } from './mcp'
+import { ApiKeys } from './api-keys'
 import type { Language, Theme } from './i18n'
 
 type ChangeAccount = (account: Account) => void
@@ -227,6 +228,7 @@ export function Settings({ account, onAccount }: { account: Account; onAccount: 
         <button className="button secondary" onClick={() => { setMfaDisabled(false); setEnrollingMfa(true) }}>{t('Set up two-factor authentication')}</button>}
       {mfaDisabled && <Notice>Two-factor authentication was turned off. Other sessions were signed out.</Notice>}
     </section>
+    <ApiKeys canCreate={account.canCreateMeetings}/>
     <McpConnections/>
     <section className="panel stack">
       <h2>{t('Sessions')}</h2>
@@ -253,6 +255,8 @@ const auditLabel: Record<string, string> = {
   'admin.account-active': 'Account enabled',
   'admin.account-disabled': 'Account disabled',
   'account.password-reset': 'Password reset',
+  'api-key.create': 'API key created',
+  'api-key.revoke': 'API key revoked',
   'account.password-change': 'Password updated',
   'account.profile-update': 'Profile updated.',
   'admin.workspace-policy': 'Workspace policy updated',

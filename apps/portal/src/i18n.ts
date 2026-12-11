@@ -1,4 +1,12 @@
 const persian: Record<string, string> = {
+  'API keys': 'کلیدهای API',
+  'API key created': 'کلید API ساخته شد',
+  'API key revoked': 'کلید API لغو شد',
+  'API keys can create meetings for your account. Copy the key now; it will be shown only once.': 'کلیدهای API می‌توانند برای حساب شما جلسه ایجاد کنند. کلید را اکنون کپی کنید؛ فقط یک بار نمایش داده می‌شود.',
+  'Key name': 'نام کلید',
+  'Create API key': 'ساخت کلید API',
+  'Your new API key': 'کلید API جدید شما',
+  'No active API keys.': 'کلید API فعالی وجود ندارد.',
   'Invitee': 'دعوت‌شده',
   'Co-host': 'میزبان همکار',
   'Participants': 'شرکت‌کنندگان',

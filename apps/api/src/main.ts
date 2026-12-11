@@ -14,6 +14,7 @@ import {
   managedAccounts, requireAdmin, requireSession, resetAccountPassword, revokeSession, setAccountStatus, setCreationPermission, setupMfa, toAccount,
 } from './auth'
 import { db } from './db'
+import { createApiKey, createApiMeeting, listApiKeys, revokeApiKey } from './api-keys'
 import { origin, parse } from './input'
 import { McpRoutes, mcpExternalPost } from './mcp/routes'
 import { getWorkspacePolicy, updateWorkspacePolicy } from './policy'
@@ -89,6 +90,33 @@ class Api {
   async disableMfa(@Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
     const value = parse(code.extend({ current: loginInput.shape.password }), request.body)
     return disableMfa(await requireSession(request), value.current, value.code, reply)
+  }
+
+  @Get('auth/api-keys')
+  async apiKeys(@Req() request: FastifyRequest) {
+    const user = await requireSession(request)
+    return listApiKeys(user.id, user.policy_version)
+  }
+
+  @Post('auth/api-keys')
+  async newApiKey(@Req() request: FastifyRequest) {
+    const user = await requireSession(request)
+    const { name } = parse(z.strictObject({ name: z.string().trim().min(1).max(80).regex(/^[^\u0000-\u001f\u007f]+$/u) }), request.body)
+    return createApiKey(user, name)
+  }
+
+  @Delete('auth/api-keys/:id')
+  async removeApiKey(@Req() request: FastifyRequest) {
+    const user = await requireSession(request)
+    return revokeApiKey(user.id, id(request))
+  }
+
+  @Post('service/meetings')
+  async serviceMeeting(@Req() request: FastifyRequest) {
+    const input = parse(meetingInput.omit({ inviteeIds: true, cohostIds: true }), request.body)
+    const meeting = await createApiMeeting(request, { ...input, inviteeIds: [], cohostIds: [] })
+    return { id: meeting.id, status: meeting.status, version: meeting.version,
+      link: new URL(`/m/${meeting.slug}`, origin).href }
   }
 
   @Get('auth/sessions')
@@ -252,7 +280,7 @@ class App {}
 
 async function checkDatabase() {
   const { rows } = await db.query<{ version: string }>('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1')
-  if (rows[0]?.version !== '004_mcp_oauth.sql') throw new Error('Database schema does not match this build')
+  if (rows[0]?.version !== '005_api_keys.sql') throw new Error('Database schema does not match this build')
 }
 
 await checkDatabase()
@@ -267,6 +295,12 @@ const sensitive = (request: FastifyRequest) =>
   request.method === 'POST' && (request.url.split('?')[0] ?? '').startsWith('/api/v1/auth/')
 adapter.addHook('onRequest', async (request, reply) => {
   reply.headers({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Request-ID': request.id })
+  if (request.method === 'POST' && request.url.split('?')[0] === '/api/v1/service/meetings') {
+    if (request.headers.origin && request.headers.origin !== origin) {
+      return reply.code(403).send({ code: 'CSRF_REJECTED', message: 'This request must originate from CharMeet.', requestId: request.id })
+    }
+    return
+  }
   if (request.method === 'POST' && mcpExternalPost.has(request.url.split('?')[0] ?? '')) {
     if (request.headers.origin && request.headers.origin !== origin) {
       return reply.code(403).send({ error: 'invalid_origin' })
