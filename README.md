@@ -33,7 +33,36 @@ The portal uses the published CharMeet theme and supports English and Persian. S
 
 The default configuration is loopback-only and intended for local evaluation. Compose creates the database and application secrets in Docker volumes. The bundled theme works without a design-service credential during installation, builds, and runtime.
 
+Use the exact address shown above. If you use `127.0.0.1` or another hostname instead of `localhost`, update `CHARMEET_ORIGIN` to match it exactly.
+
 If port 8787 is already in use, copy `.env.example` to `.env` and change both settings together. For example, set `CHARMEET_ORIGIN=http://localhost:8788` and `CHARMEET_HTTP_MAPPING=127.0.0.1:8788:8788`, then rerun the startup command and open the matching URL.
+
+## Connect a domain
+
+To let other people reach your workspace, point a domain such as `meet.example.com` to the server's public IP address. Open TCP ports 80 and 443 in the server firewall and forward them to the server if it is behind a router. Caddy uses these ports to obtain and renew an HTTPS certificate. The domain must be reachable from the internet for automatic certificate issuance.
+
+On the server, create a local configuration file and replace the example domain with your own:
+
+```sh
+cp .env.example .env
+```
+
+Set `CHARMEET_ORIGIN=https://meet.example.com` in `.env`. Keep the existing `CHARMEET_HTTP_MAPPING` value. Start the stack with the public port configuration:
+
+```sh
+docker compose -f compose.yaml -f compose.public.yaml up --build -d --wait
+docker compose -f compose.yaml -f compose.public.yaml ps -a
+```
+
+Create the first administrator if this is a new installation. Replace the example email with your own and enter a password when prompted.
+
+```sh
+docker compose -f compose.yaml -f compose.public.yaml exec api charmeet admin create --username admin --email admin@example.org
+```
+
+Open `https://meet.example.com`. Initial certificate issuance can take a few minutes. Use the same HTTPS address for invitations and the MCP endpoint at `https://meet.example.com/mcp`. When running future Compose commands for this deployment, include both `-f compose.yaml -f compose.public.yaml`. To switch an existing local installation to a domain, run the command above after updating `.env`. Accounts and meetings remain in the named volumes.
+
+If the gateway cannot start, check whether another service already uses ports 80, 443, or the loopback port 8787. You can change the loopback mapping in `.env` if port 8787 is occupied. If HTTPS fails, check the domain's DNS, firewall and port forwarding, then inspect `docker compose -f compose.yaml -f compose.public.yaml logs --tail 100 gateway`.
 
 ## Stop, restart, and rebuild
 

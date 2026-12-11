@@ -10,7 +10,7 @@ From the repository root, run:
 docker compose up --build -d --wait
 ```
 
-Use [the installation instructions](../README.md#install-and-run-locally) to create an account if needed. The default MCP URL is `http://localhost:8787/mcp`. Enter it exactly as shown in a client on the machine running Docker. Other machines and cloud-hosted clients need a reachable HTTPS deployment. Set `CHARMEET_ORIGIN` to that deployment’s public origin and use the same origin followed by `/mcp`. Configure the gateway’s TLS and public port mapping for that deployment. A cloud client cannot reach the default loopback address.
+Use [the installation instructions](../README.md#install-and-run-locally) to create an account if needed. The default MCP URL is `http://localhost:8787/mcp`. Enter it exactly as shown in a client on the machine running Docker. Other machines and cloud-hosted clients need a reachable HTTPS deployment. Set `CHARMEET_ORIGIN` to that deployment’s public origin and use the same origin followed by `/mcp`. Follow the [domain setup](../README.md#connect-a-domain) to configure HTTPS and public ports. A cloud client cannot reach the default loopback address.
 
 ## Connect and approve access
 
