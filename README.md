@@ -7,9 +7,16 @@
 
 **Created by [CharTaab](https://chartaab.ir).**
 
-CharMeet is a self-hosted meeting workspace for teams. The current development build supports workspace accounts, meeting links, scheduling, invitations, and calendar export. Live rooms, guest admission, and moderator controls are still in development.
+CharMeet is a self-hosted meeting workspace for teams, with an English and Persian interface. The development build lets members schedule meetings, share links, manage invitations, and export calendar files. It also provides an API for creating meeting links and an MCP server for connected assistants.
 
-The portal uses the published CharMeet theme and supports English and Persian. See the [CharMeet brand kit](brand/README.md) for its guidelines, screen references, and assets.
+**Development status:** Meeting links open a meeting page. Live video rooms, guest admission, and moderator controls are still in development. See the [implementation status](docs/implementation-status.md) for the current scope.
+
+## Features
+
+- **Meeting management** — Create instant or scheduled meetings, invite workspace members, assign co-hosts, rotate links, and export calendar files.
+- **Accounts and security** — Manage users and meeting creation permissions. Users can change their passwords and optionally enable two-factor authentication.
+- **Integrations** — Create meeting links with a user-managed API key or connect an MCP client with individually approved permissions.
+- **Self-hosting** — Run the portal, API, and database with Docker Compose. The portal uses CharMeet’s published light and dark theme. See the [brand kit](brand/README.md).
 
 ## Install and run locally
 
