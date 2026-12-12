@@ -6,4 +6,4 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - lucide-react@1.82.0
 overrides:
-  "@modelcontextprotocol/sdk>cross-spawn": 7.1.0
+  "@modelcontextprotocol/sdk>cross-spawn": 7.1.1
